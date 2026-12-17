@@ -10,6 +10,8 @@
 4. **Project Settings → API**: salin *Project URL* dan *anon public key* (jangan pakai service_role).
 5. **Authentication → URL Configuration**: setelah Vercel jadi, isi *Site URL* dengan alamat Vercel Anda.
 
+> Cara praktis: setelah `DATABASE_URL` diisi di `.env.local`, jalankan `npm run db` di VS Code (lihat README) sebagai pengganti menempel SQL di dashboard.
+
 ## 2. VS Code (Windows)
 ```
 cd obrolan

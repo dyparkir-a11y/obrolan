@@ -13,7 +13,7 @@ alter table public.messages add constraint messages_content_check check (
         attachment_path like conversation_id::text || '/%'
         and attachment_type in ('image/jpeg','image/png','image/webp','image/gif','application/pdf')
         and attachment_name is not null))
-);
+) not valid;
 
 -- Edit: hanya pengirim, hanya pesan yang belum dihapus.
 create or replace function public.edit_message(p_id bigint, p_body text)

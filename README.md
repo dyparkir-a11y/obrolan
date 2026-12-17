@@ -30,6 +30,22 @@ Nomor ditulis bebas (`0812...`, `+62812...`, `62812...`); aplikasi menyeragamkan
 
 Jika `schema.sql` versi lama sudah pernah dijalankan, jalankan `supabase/migration_phone.sql` (bukan `schema.sql` lagi).
 
+## Update database dari VS Code
+
+Tidak perlu menempel SQL di dashboard. Cukup sekali pengaturan:
+
+1. Di Supabase, klik tombol **Connect** (bagian atas) → **Session pooler** → salin **URI**. Ganti `[YOUR-PASSWORD]` dengan kata sandi database proyek (lupa? **Project Settings → Database → Reset database password**). Jika kata sandi memuat simbol seperti `@` atau `#`, ganti dengan versi URL (`@` jadi `%40`, `#` jadi `%23`).
+2. Di `.env.local`, tambahkan satu baris: `DATABASE_URL=...` (hasil salinan tadi).
+3. Di terminal VS Code, jalankan `npm install` (sekali) lalu:
+
+```
+npm run db
+```
+
+Perintah ini menjalankan `supabase/catch_up.sql` ke database Anda dalam satu transaksi (gagal = semua dibatalkan) dan aman dijalankan berulang kali. Setiap kali ada fitur baru, timpa `supabase/catch_up.sql` dengan versi terbaru lalu jalankan `npm run db` lagi. Untuk file lain: `npm run db -- supabase/nama-file.sql`.
+
+`DATABASE_URL` adalah kunci penuh ke database: jangan beri awalan `VITE_`, jangan commit (`.env.local` sudah diabaikan git), dan jangan isi di Vercel.
+
 ## Deploy ke Vercel
 
 Push ke GitHub (`.env.local` tidak ikut), import repo di Vercel (preset Vite), lalu isi

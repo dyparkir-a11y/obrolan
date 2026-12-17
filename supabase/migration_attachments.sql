@@ -18,7 +18,7 @@ alter table public.messages add constraint messages_content_check check (
         attachment_path like conversation_id::text || '/%'
         and attachment_type in ('image/jpeg','image/png','image/webp','image/gif','application/pdf')
         and attachment_name is not null))
-);
+) not valid;
 
 -- Bucket privat: file hanya bisa dilihat anggota percakapan terkait.
 insert into storage.buckets (id, name, public, file_size_limit, allowed_mime_types)

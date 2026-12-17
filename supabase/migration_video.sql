@@ -10,7 +10,7 @@ alter table public.messages add constraint messages_content_check check (
         and attachment_type in ('image/jpeg','image/png','image/webp','image/gif','application/pdf',
                                 'audio/mp4','audio/webm','audio/ogg','audio/mpeg','video/mp4','video/webm','video/quicktime')
         and attachment_name is not null))
-);
+) not valid;
 
 update storage.buckets
    set file_size_limit = 52428800,
