@@ -49,7 +49,7 @@ export default function Auth() {
           const { data, error } = await supabase.auth.signUp({
             email,
             password: pw,
-            options: { data: { display_name: name.trim() || email.split('@')[0] } },
+            options: { emailRedirectTo: window.location.origin, data: { display_name: name.trim() || email.split('@')[0] } },
           })
           if (error) throw error
           if (!data.session) setInfo('Kami mengirim tautan konfirmasi ke email kamu. Buka tautan itu, lalu masuk.')
