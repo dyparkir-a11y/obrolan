@@ -24,7 +24,7 @@ export default function Sidebar({ convs, me, email, activeId, loading, onSelect,
   return (
     <>
       <header className="flex items-center justify-between px-4 pt-[max(env(safe-area-inset-top),0.75rem)] pb-3">
-        <h1 className="text-xl font-bold text-sea">Obrolan</h1>
+        <h1 className="text-xl font-bold text-sea">Talk dy Talk</h1>
         <div className="flex items-center gap-1">
           <button
             onClick={onNew}

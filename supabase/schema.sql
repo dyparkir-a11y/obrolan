@@ -1,4 +1,4 @@
--- Obrolan: skema database Supabase
+-- Talk dy Talk: skema database Supabase
 -- Jalankan seluruh file ini di Supabase > SQL Editor.
 
 create extension if not exists pgcrypto;

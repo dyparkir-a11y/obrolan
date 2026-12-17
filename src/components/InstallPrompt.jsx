@@ -42,7 +42,7 @@ export default function InstallPrompt() {
       style={{ marginBottom: 'env(safe-area-inset-bottom)' }}
     >
       <div className="min-w-0 flex-1 text-sm">
-        <p className="font-semibold">Pasang Obrolan di HP kamu</p>
+        <p className="font-semibold">Pasang Talk dy Talk di HP kamu</p>
         {evt ? (
           <p className="text-white/70">Buka langsung dari layar utama, tanpa browser.</p>
         ) : (

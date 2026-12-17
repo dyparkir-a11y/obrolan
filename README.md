@@ -1,4 +1,4 @@
-# Obrolan
+# Talk dy Talk
 
 Aplikasi chat mirip WhatsApp: login email, chat pribadi, grup, pesan realtime.
 Stack: React + Vite + Tailwind v3, Supabase (Auth, Postgres, Realtime), deploy di Vercel.

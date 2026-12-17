@@ -105,7 +105,7 @@ export default function Auth() {
     <div className="min-h-dvh grid place-items-center px-5 py-10">
       <div className="w-full max-w-sm">
         <div className="mb-8">
-          <h1 className="text-4xl font-bold text-sea tracking-tight">Obrolan</h1>
+          <h1 className="text-4xl font-bold text-sea tracking-tight">Talk dy Talk</h1>
           <p className="mt-2 text-ink/70">Ngobrol dengan teman dan grup. Masuk dengan email atau nomor HP.</p>
         </div>
 

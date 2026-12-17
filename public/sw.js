@@ -1,6 +1,6 @@
 // Service worker sederhana: cangkang aplikasi tersedia offline.
 // Permintaan ke Supabase (domain lain) tidak pernah disimpan.
-const CACHE = 'obrolan-v1'
+const CACHE = 'talkdytalk-v1'
 const SHELL = ['/', '/manifest.webmanifest', '/icon-192.png', '/icon-512.png']
 
 self.addEventListener('install', (e) => {
