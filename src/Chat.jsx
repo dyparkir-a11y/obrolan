@@ -17,6 +17,7 @@ export default function Chat({ session }) {
   const [loadErr, setLoadErr] = useState('')
   const [notice, setNotice] = useState('')
   const [loading, setLoading] = useState(true)
+  const [openId, setOpenId] = useState(() => new URLSearchParams(window.location.search).get('c'))
 
   const refresh = useCallback(async () => {
     const { data, error } = await supabase.rpc('my_conversations')
@@ -28,6 +29,19 @@ export default function Chat({ session }) {
   useEffect(() => {
     supabase.from('profiles').select('username,display_name,bio,avatar_path').eq('id', me).single().then(({ data }) => data && setProfile(data))
   }, [me])
+
+  // Ketuk notifikasi: buka percakapan terkait.
+  useEffect(() => {
+    const onMsg = (e) => { if (e.data?.type === 'open-conversation') setOpenId(e.data.id) }
+    navigator.serviceWorker?.addEventListener('message', onMsg)
+    return () => navigator.serviceWorker?.removeEventListener('message', onMsg)
+  }, [])
+  useEffect(() => {
+    if (openId && convs.some((c) => c.id === openId)) {
+      setActiveId(openId); setOpenId(null)
+      if (window.location.search) window.history.replaceState(null, '', '/')
+    }
+  }, [openId, convs])
 
   useEffect(() => {
     refresh()

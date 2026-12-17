@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import { supabase } from '../lib/supabase'
+import { sendPush } from '../lib/push'
 import Avatar from './Avatar'
 import GroupInfo from './GroupInfo'
 import EmojiPicker from './EmojiPicker'
@@ -144,6 +145,7 @@ export default function ChatWindow({ conv, me, onBack, onChanged, onLeft, onCall
       setSending(false)
       if (error) { setText(body); setError('Pesan belum terkirim. Periksa koneksi lalu coba lagi.'); return }
       add(data)
+      sendPush({ conversation_id: conv.id, kind: 'message', preview: body })
       return
     }
 
@@ -164,6 +166,7 @@ export default function ChatWindow({ conv, me, onBack, onChanged, onLeft, onCall
           .single()
         if (error) throw error
         add(data)
+        sendPush({ conversation_id: conv.id, kind: 'message', preview: caption || (isImage(item.type) ? '📷 Foto' : isVideo(item.type) ? '🎬 Video' : '📄 ' + item.name) })
         caption = ''
         setText('')
         dropPending(item.id)
@@ -254,6 +257,7 @@ export default function ChatWindow({ conv, me, onBack, onChanged, onLeft, onCall
         .single()
       if (error) throw error
       add(data)
+      sendPush({ conversation_id: conv.id, kind: 'message', preview: '🎤 Pesan suara' })
     } catch {
       setError('Pesan suara belum terkirim. Periksa koneksi lalu rekam lagi.')
     }

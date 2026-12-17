@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { supabase } from './supabase'
+import { sendPush } from './push'
 
 // Telepon 1-ke-1 (suara/video) dengan WebRTC. Sinyal lewat Supabase Realtime (channel privat
 // "call:<id percakapan>", dijaga RLS). TURN opsional lewat VITE_TURN_URL / _USER / _PASS.
@@ -45,6 +46,8 @@ export function useCalls(me, convs, onLogged) {
   const stream = useRef(null)
   const queued = useRef([])
   const timer = useRef(null)
+  const inviteTimer = useRef(null)
+  const done = useRef(new Set()) // panggilan yang sudah selesai: undangan ulang diabaikan
   const handleRef = useRef(() => {})
   const connectedAt = useRef(null)
   const camOffRef = useRef(false)
@@ -56,6 +59,7 @@ export function useCalls(me, convs, onLogged) {
 
   function cleanup() {
     clearTimeout(timer.current)
+    clearInterval(inviteTimer.current)
     pc.current?.close()
     pc.current = null
     stream.current?.getTracks().forEach((t) => t.stop())
@@ -70,6 +74,7 @@ export function useCalls(me, convs, onLogged) {
   // status = hasil bila panggilan tidak sempat tersambung. Hanya penelepon yang mencatat riwayat.
   function finish(note, status) {
     const c = cur.current
+    if (c) done.current.add(c.callId)
     if (c && c.dir === 'out') {
       const connected = !!connectedAt.current
       supabase
@@ -146,6 +151,7 @@ export function useCalls(me, convs, onLogged) {
     const same = c && c.callId === p.callId
     switch (p.type) {
       case 'invite':
+        if (same || done.current.has(p.callId)) return // undangan ulang untuk panggilan yang sama
         if (c) { send(convId, { type: 'busy', callId: p.callId }); return }
         cur.current = { convId, peerId: p.from, callId: p.callId, video: !!p.video, dir: 'in' }
         setCall({ ...cur.current, status: 'incoming' })
@@ -229,6 +235,13 @@ export function useCalls(me, convs, onLogged) {
     detectFlip(video)
     setCall({ ...cur.current, status: 'ringing' })
     send(conv.id, { type: 'invite', callId, video })
+    sendPush({ conversation_id: conv.id, kind: 'call', video: !!video, call_id: callId })
+    // Undangan diulang agar lawan bicara yang baru membuka aplikasi dari notifikasi tetap ikut berdering.
+    clearInterval(inviteTimer.current)
+    inviteTimer.current = setInterval(() => {
+      if (cur.current?.callId === callId && !pc.current) send(conv.id, { type: 'invite', callId, video })
+      else clearInterval(inviteTimer.current)
+    }, 3000)
     timer.current = setTimeout(() => {
       send(conv.id, { type: 'cancel', callId })
       finish('Tidak dijawab', 'missed')

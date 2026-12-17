@@ -2,6 +2,7 @@ import { useRef, useState } from 'react'
 import { supabase } from '../lib/supabase'
 import { squareJpeg, uploadAvatar, removeAvatar } from '../lib/avatar'
 import Avatar from './Avatar'
+import { NotifSettings } from './NotifSettings'
 
 const field = 'w-full rounded-xl border border-line px-4 py-3 outline-none focus:border-sea focus:ring-2 focus:ring-sea/20'
 export const cleanUsername = (v = '') => v.toLowerCase().replace(/^@+/, '').replace(/[^a-z0-9_]/g, '').slice(0, 20)
@@ -108,6 +109,8 @@ export default function ProfileEdit({ me, profile, contact, onClose, onSaved }) 
             <div className="break-all">{contact}</div>
           </div>
         )}
+
+        <NotifSettings />
 
         {err && <p role="alert" className="text-sm text-red-700 bg-red-50 rounded-lg px-3 py-2">{err}</p>}
         <button disabled={busy} className="w-full rounded-xl bg-sea hover:bg-sea-dark disabled:opacity-60 text-white font-semibold py-3">

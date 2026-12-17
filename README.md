@@ -46,6 +46,25 @@ Perintah ini menjalankan `supabase/catch_up.sql` ke database Anda dalam satu tra
 
 `DATABASE_URL` adalah kunci penuh ke database: jangan beri awalan `VITE_`, jangan commit (`.env.local` sudah diabaikan git), dan jangan isi di Vercel.
 
+## Notifikasi (pesan dan panggilan masuk)
+
+Memakai Web Push: bekerja di browser dan PWA (Android Chrome, komputer, iPhone iOS 16.4+ yang sudah dipasang ke Layar Utama). **Belum** tersedia di dalam APK (butuh Firebase, lihat catatan di bawah).
+
+Pengaturan sekali:
+1. Buat kunci: `npm run push:keys`. Muncul *Public Key* dan *Private Key*.
+2. Database: `npm run db` (menambah tabel `push_subscriptions`).
+3. Vercel: Settings → Environment Variables, tambah `VITE_VAPID_PUBLIC_KEY` = Public Key, lalu Redeploy. Untuk uji lokal, taruh juga di `.env.local`.
+4. Supabase, rahasia untuk fungsi server (Private Key HANYA di sini): 
+   `npx supabase login`, `npx supabase link --project-ref icydfkwvxilllqptxnwn`, lalu
+   `npx supabase secrets set VAPID_PUBLIC_KEY=... VAPID_PRIVATE_KEY=... VAPID_SUBJECT=mailto:emailanda@contoh.com`
+5. Pasang fungsinya: `npx supabase functions deploy push --no-verify-jwt`
+   (Tanpa CLI: Supabase → Edge Functions → Deploy a new function → nama `push`, tempel isi `supabase/functions/push/index.ts`, matikan "Verify JWT"; rahasia diisi di Edge Functions → Secrets.)
+6. Buka aplikasi, Profil → Notifikasi → **Aktifkan** di tiap perangkat.
+
+Cara kerja: setelah pesan terkirim atau telepon dimulai, aplikasi memanggil fungsi `push`, yang memeriksa keanggotaan lalu mengirim notifikasi ke perangkat anggota lain. Ketuk notifikasi membuka percakapan; untuk telepon, penelepon mengulang undangan tiap 3 detik selama 45 detik sehingga lawan bicara yang baru membuka aplikasi tetap berdering.
+
+Batasan: telepon tidak berdering penuh layar seperti WhatsApp (hanya notifikasi prioritas tinggi). Notifikasi di APK butuh Firebase Cloud Messaging.
+
 ## Deploy ke Vercel
 
 Push ke GitHub (`.env.local` tidak ikut), import repo di Vercel (preset Vite), lalu isi

@@ -1,6 +1,7 @@
 import { useMemo, useState } from 'react'
 import Avatar from './Avatar'
 import CallHistory from './CallHistory'
+import { NotifBanner } from './NotifSettings'
 import { supabase } from '../lib/supabase'
 import { titleOf, timeLabel, peerOf } from '../lib/util'
 
@@ -52,6 +53,8 @@ export default function Sidebar({ convs, me, profile, activeId, loading, onSelec
           </button>
         ))}
       </div>
+
+      <NotifBanner />
 
       {tab === 'calls' ? (
         <div className="flex-1 overflow-y-auto">

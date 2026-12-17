@@ -1,6 +1,6 @@
 // Service worker sederhana: cangkang aplikasi tersedia offline.
 // Permintaan ke Supabase (domain lain) tidak pernah disimpan.
-const CACHE = 'talkdytalk-v1'
+const CACHE = 'talkdytalk-v2'
 const SHELL = ['/', '/manifest.webmanifest', '/icon-192.png', '/icon-512.png']
 
 self.addEventListener('install', (e) => {
@@ -33,4 +33,42 @@ self.addEventListener('fetch', (e) => {
       return hit || net
     })
   )
+})
+
+// ===== Notifikasi (Web Push) =====
+self.addEventListener('push', (e) => {
+  let d = {}
+  try { d = e.data ? e.data.json() : {} } catch { d = { title: 'Talk dy Talk', body: e.data ? e.data.text() : '' } }
+  const call = d.kind === 'call'
+  e.waitUntil((async () => {
+    // Bila aplikasi sedang terbuka dan terlihat, pesan/panggilan sudah tampil di dalamnya.
+    const wins = await self.clients.matchAll({ type: 'window', includeUncontrolled: true })
+    if (wins.some((w) => w.visibilityState === 'visible')) return
+    await self.registration.showNotification(d.title || 'Talk dy Talk', {
+      body: d.body || '',
+      icon: '/icon-192.png',
+      badge: '/icon-192.png',
+      tag: call ? 'call-' + (d.conversation_id || '') : 'msg-' + (d.conversation_id || ''),
+      renotify: true,
+      requireInteraction: call,
+      vibrate: call ? [300, 150, 300, 150, 300] : [120],
+      data: { conversation_id: d.conversation_id || null, kind: d.kind || 'message' },
+    })
+  })())
+})
+
+self.addEventListener('notificationclick', (e) => {
+  e.notification.close()
+  const id = e.notification.data && e.notification.data.conversation_id
+  e.waitUntil((async () => {
+    const wins = await self.clients.matchAll({ type: 'window', includeUncontrolled: true })
+    for (const w of wins) {
+      if ('focus' in w) {
+        await w.focus()
+        if (id) w.postMessage({ type: 'open-conversation', id })
+        return
+      }
+    }
+    await self.clients.openWindow(id ? '/?c=' + encodeURIComponent(id) : '/')
+  })())
 })
