@@ -184,6 +184,11 @@ export default function Auth() {
             </button>
           </p>
         )}
+        {!window.Capacitor?.isNativePlatform?.() && (
+          <p className="mt-6 text-sm text-ink/70">
+            <a href="/unduh" className="font-semibold text-sea hover:underline">Unduh aplikasi Android</a>
+          </p>
+        )}
       </div>
     </div>
   )

@@ -1,0 +1,153 @@
+<!doctype html>
+<html lang="id">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+<meta name="theme-color" content="#0B6E6E" />
+<title>Unduh Talk dy Talk</title>
+<meta name="description" content="Unduh aplikasi Talk dy Talk untuk Android, atau pasang di iPhone dan komputer." />
+<link rel="icon" href="/icon.svg" type="image/svg+xml" />
+<link rel="apple-touch-icon" href="/apple-touch-icon.png" />
+<link rel="manifest" href="/manifest.webmanifest" />
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+<style>
+:root{--ink:#12232B;--sea:#0B6E6E;--sea-d:#085757;--sea-s:#D9EEEC;--mist:#EEF3F4;--line:#D8E2E5;--amber:#F2A33A;--card:#fff}
+@media (prefers-color-scheme:dark){:root{--ink:#E8F0F2;--mist:#0E1A1F;--line:#24383F;--card:#15262C;--sea-s:#12383A;--sea:#2FB5B0;--sea-d:#27A09B}}
+*{box-sizing:border-box}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;font-family:'Plus Jakarta Sans',system-ui,sans-serif;background:var(--mist);color:var(--ink);line-height:1.5;-webkit-font-smoothing:antialiased}
+.wrap{max-width:760px;margin:0 auto;padding:0 20px 48px}
+.hero{padding:max(env(safe-area-inset-top),28px) 0 8px;text-align:center}
+.logo{width:96px;height:96px;border-radius:24px;box-shadow:0 10px 30px rgba(11,110,110,.28);display:block;margin:0 auto 18px}
+h1{font-size:clamp(30px,8vw,44px);line-height:1.1;margin:0;color:var(--sea);letter-spacing:-.02em;font-weight:800}
+.tag{margin:10px auto 0;max-width:30em;color:color-mix(in srgb,var(--ink) 72%,transparent);font-size:17px}
+.cta{display:flex;flex-direction:column;gap:12px;margin:28px auto 0;max-width:420px}
+.btn{display:flex;align-items:center;justify-content:center;gap:10px;min-height:56px;padding:0 22px;border-radius:999px;font:700 17px/1 inherit;font-family:inherit;text-decoration:none;border:2px solid transparent;cursor:pointer}
+.btn svg{flex:none}
+.btn.main{background:var(--sea);color:#fff;box-shadow:0 8px 22px rgba(11,110,110,.3)}
+.btn.main:hover{background:var(--sea-d)}
+.btn.alt{background:var(--card);color:var(--sea);border-color:var(--line)}
+.btn.alt:hover{border-color:var(--sea)}
+.btn:focus-visible{outline:3px solid var(--amber);outline-offset:3px}
+.btn[hidden]{display:none}
+.meta{margin:12px 0 0;font-size:13px;color:color-mix(in srgb,var(--ink) 60%,transparent)}
+h2{font-size:20px;margin:40px 0 14px}
+.grid{display:grid;gap:12px}
+@media(min-width:640px){.grid.three{grid-template-columns:repeat(3,1fr)}}
+.card{background:var(--card);border:1px solid var(--line);border-radius:20px;padding:18px 18px 8px}
+.card.me{border-color:var(--sea);box-shadow:0 0 0 3px var(--sea-s)}
+.card h3{margin:0 0 4px;font-size:17px;display:flex;align-items:center;gap:8px}
+.badge{font-size:11px;font-weight:700;background:var(--sea-s);color:var(--sea);padding:3px 8px;border-radius:999px}
+.card ol{margin:8px 0 12px;padding-left:20px;font-size:15px}
+.card li{margin:6px 0}
+.feat{display:grid;gap:10px;grid-template-columns:1fr 1fr}
+@media(min-width:640px){.feat{grid-template-columns:repeat(3,1fr)}}
+.feat div{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:14px;font-size:15px;font-weight:600}
+.feat span{display:block;font-size:22px;margin-bottom:4px}
+.note{margin-top:14px;background:color-mix(in srgb,var(--amber) 16%,var(--card));border:1px solid color-mix(in srgb,var(--amber) 55%,var(--line));border-radius:16px;padding:14px 16px;font-size:14px}
+footer{margin-top:36px;text-align:center;font-size:13px;color:color-mix(in srgb,var(--ink) 55%,transparent)}
+footer a{color:var(--sea);font-weight:600}
+@media(prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
+</style>
+</head>
+<body>
+<main class="wrap">
+  <header class="hero">
+    <img class="logo" src="/icon-512.png" width="96" height="96" alt="Logo Talk dy Talk" />
+    <h1>Talk dy Talk</h1>
+    <p class="tag">Chat, grup, pesan suara, foto, PDF, dan telepon video. Satu aplikasi untuk tim dan teman.</p>
+
+    <div class="cta">
+      <a id="apk" class="btn main" href="#" download>
+        <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12M7 11l5 5 5-5M5 21h14"/></svg>
+        Unduh APK untuk Android
+      </a>
+      <button id="pwa" class="btn alt" type="button" hidden>
+        <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="13" rx="2"/><path d="M8 21h8M12 17v4"/></svg>
+        <span id="pwaLabel">Pasang dari browser</span>
+      </button>
+      <a class="btn alt" href="/">Buka versi web</a>
+    </div>
+    <p class="meta">Gratis · Android 5.1 ke atas · diperbarui otomatis</p>
+  </header>
+
+  <h2>Cara memasang</h2>
+  <section class="grid three" aria-label="Cara memasang">
+    <article class="card" id="c-android">
+      <h3>Android <span class="badge" id="b-android" hidden>HP Anda</span></h3>
+      <ol>
+        <li>Ketuk <b>Unduh APK</b>.</li>
+        <li>Buka file <b>talkdytalk.apk</b> yang terunduh.</li>
+        <li>Jika diminta, izinkan <b>pasang dari sumber ini</b>.</li>
+        <li>Ketuk <b>Pasang</b>, lalu buka aplikasinya.</li>
+      </ol>
+    </article>
+    <article class="card" id="c-ios">
+      <h3>iPhone / iPad <span class="badge" id="b-ios" hidden>HP Anda</span></h3>
+      <ol>
+        <li>Buka halaman ini di <b>Safari</b>.</li>
+        <li>Ketuk tombol <b>Bagikan</b>.</li>
+        <li>Pilih <b>Tambah ke Layar Utama</b>, lalu <b>Tambah</b>.</li>
+      </ol>
+    </article>
+    <article class="card" id="c-pc">
+      <h3>Komputer <span class="badge" id="b-pc" hidden>Perangkat Anda</span></h3>
+      <ol>
+        <li>Buka halaman ini di <b>Chrome</b> atau <b>Edge</b>.</li>
+        <li>Klik <b>Pasang dari browser</b> di atas, atau ikon pasang di kolom alamat.</li>
+        <li>Aplikasi terbuka di jendela sendiri.</li>
+      </ol>
+    </article>
+  </section>
+
+  <div class="note" role="note">
+    <b>Muncul peringatan saat memasang APK?</b> Itu wajar untuk aplikasi di luar Play Store. Pilih <b>Pasang saja</b> atau <b>Install anyway</b> bila Play Protect bertanya.
+  </div>
+
+  <h2>Yang bisa dilakukan</h2>
+  <section class="feat">
+    <div><span>💬</span>Chat dan grup</div>
+    <div><span>🎙️</span>Pesan suara</div>
+    <div><span>📞</span>Telepon suara dan video</div>
+    <div><span>📷</span>Foto dan video dari kamera</div>
+    <div><span>📄</span>Kirim PDF</div>
+    <div><span>@</span>Mulai chat dengan username</div>
+  </section>
+
+  <footer>
+    <p><a href="/">Buka Talk dy Talk di browser</a></p>
+  </footer>
+</main>
+
+<script>
+// Ubah alamat ini bila APK disimpan di tempat lain (misalnya Google Drive).
+var APK_URL = 'https://github.com/dyparkir-a11y/obrolan/releases/download/apk-latest/talkdytalk.apk';
+
+var ua = navigator.userAgent;
+var android = /android/i.test(ua), ios = /iphone|ipad|ipod/i.test(ua) || (/Macintosh/.test(ua) && navigator.maxTouchPoints > 1);
+document.getElementById('apk').href = APK_URL;
+
+var mine = ios ? 'ios' : android ? 'android' : 'pc';
+var card = document.getElementById('c-' + mine), badge = document.getElementById('b-' + mine);
+if (card) { card.classList.add('me'); }
+if (badge) { badge.hidden = false; }
+
+if (ios) {
+  document.getElementById('apk').hidden = true;      // APK tidak bisa dipasang di iPhone
+  document.getElementById('apk').nextElementSibling.hidden = true;
+}
+
+var evt = null, pwa = document.getElementById('pwa');
+if (!android) { document.getElementById('pwaLabel').textContent = ios ? 'Cara pasang di iPhone' : 'Pasang di komputer'; }
+window.addEventListener('beforeinstallprompt', function (e) { e.preventDefault(); evt = e; pwa.hidden = false; });
+if (ios) { pwa.hidden = false; }
+pwa.addEventListener('click', function () {
+  if (evt) { evt.prompt(); evt.userChoice.then(function () { evt = null; pwa.hidden = true; }); }
+  else { document.getElementById('c-' + mine).scrollIntoView({ behavior: 'smooth', block: 'center' }); }
+});
+window.addEventListener('appinstalled', function () { pwa.hidden = true; });
+</script>
+</body>
+</html>
