@@ -1,0 +1,45 @@
+# Deploy: VS Code + Vercel + Supabase
+
+## 1. Supabase (database + penyimpanan foto di cloud)
+1. Buat project di https://supabase.com (pilih region Singapore agar cepat dari Indonesia).
+2. **SQL Editor** → tempel seluruh isi `supabase/schema.sql` → **Run**.
+   (Sudah termasuk: chat, grup, foto/PDF, edit dan hapus pesan, bucket `attachments`.)
+   Jika sebelumnya sudah memakai versi lama, jalankan migrasi berurutan:
+   `migration_phone.sql` → `migration_attachments.sql` → `migration_edit_delete.sql`.
+3. Cek **Storage** → bucket `attachments` ada dan berstatus **Private**.
+4. **Project Settings → API**: salin *Project URL* dan *anon public key* (jangan pakai service_role).
+5. **Authentication → URL Configuration**: setelah Vercel jadi, isi *Site URL* dengan alamat Vercel Anda.
+
+## 2. VS Code (Windows)
+```
+cd obrolan
+copy .env.example .env.local     (isi URL dan anon key dari langkah 1)
+npm install
+npm run dev
+```
+Buka http://localhost:5173. `.env.local` tidak ikut ke GitHub.
+
+## 3. GitHub
+Di terminal VS Code:
+```
+git init
+git add .
+git commit -m "Obrolan"
+git branch -M main
+git remote add origin https://github.com/NAMA-ANDA/obrolan.git
+git push -u origin main
+```
+
+## 4. Vercel
+1. https://vercel.com → **Add New → Project** → pilih repo `obrolan` (preset **Vite** terdeteksi otomatis).
+2. **Environment Variables**: isi `VITE_SUPABASE_URL` dan `VITE_SUPABASE_ANON_KEY`.
+3. **Deploy**. Setiap `git push` berikutnya otomatis menerbitkan versi baru.
+
+## Cara cepat tanpa GitHub (Vercel CLI dari VS Code)
+```
+npm i -g vercel
+vercel          (login, ikuti pertanyaan)
+vercel env add VITE_SUPABASE_URL
+vercel env add VITE_SUPABASE_ANON_KEY
+vercel --prod
+```

@@ -1,0 +1,73 @@
+# Obrolan
+
+Aplikasi chat mirip WhatsApp: login email, chat pribadi, grup, pesan realtime.
+Stack: React + Vite + Tailwind v3, Supabase (Auth, Postgres, Realtime), deploy di Vercel.
+
+## Setup
+
+1. Buat project di https://supabase.com
+2. Buka **SQL Editor**, tempel isi `supabase/schema.sql`, lalu **Run**
+3. **Authentication → Providers → Email**: untuk uji coba, matikan "Confirm email" agar bisa langsung masuk setelah daftar
+4. **Project Settings → API**: salin Project URL dan anon public key
+5. Salin `.env.example` menjadi `.env.local`, isi kedua nilai tadi
+6. Jalankan:
+
+```
+npm install
+npm run dev
+```
+
+Daftar dengan dua email berbeda (misalnya di dua browser) untuk mencoba chat dan grup.
+
+## Login dengan nomor HP
+
+Kode di aplikasi sudah mendukung daftar/masuk dengan no. HP + kata sandi. Di Supabase ada dua pilihan:
+
+- **Dengan verifikasi SMS (disarankan):** Authentication → Providers → Phone → aktifkan, lalu hubungkan penyedia SMS (Twilio, MessageBird, Vonage, atau Textlocal). SMS dikenakan biaya per pesan.
+- **Tanpa SMS (hanya untuk uji coba):** di pengaturan Phone, matikan "Enable phone confirmations". Siapa pun bisa mendaftar dengan nomor orang lain, jadi jangan dipakai di produksi.
+
+Nomor ditulis bebas (`0812...`, `+62812...`, `62812...`); aplikasi menyeragamkannya ke format `+62`. Satu akun memakai email **atau** nomor HP. Chat dan grup bisa dimulai dengan salah satunya.
+
+Jika `schema.sql` versi lama sudah pernah dijalankan, jalankan `supabase/migration_phone.sql` (bukan `schema.sql` lagi).
+
+## Deploy ke Vercel
+
+Push ke GitHub (`.env.local` tidak ikut), import repo di Vercel (preset Vite), lalu isi
+`VITE_SUPABASE_URL` dan `VITE_SUPABASE_ANON_KEY` di dashboard Vercel.
+
+## Pasang di HP (iPhone dan Android)
+
+Setelah di-deploy ke Vercel (alamat harus HTTPS), Obrolan bisa dipasang sebagai aplikasi:
+
+- **Android (Chrome):** muncul banner "Pasang Obrolan", atau menu ⋮ → Instal aplikasi.
+- **iPhone/iPad (Safari):** tombol Bagikan → Tambahkan ke Layar Utama. Harus lewat Safari.
+
+Aplikasi terbuka layar penuh dengan ikon sendiri. Ikon ada di `public/` (PNG 192, 512, maskable, dan Apple); ganti dengan logo kamu jika perlu.
+
+Catatan: lewat cara ini aplikasi belum ada di Play Store atau App Store. Untuk itu, bungkus dengan Capacitor (lihat saran di chat).
+
+## Emoji
+
+Tombol emoji ada di kolom pesan. Papan ketik HP juga tetap bisa dipakai untuk emoji.
+
+## Kirim foto dan PDF
+
+Tombol klip di samping kolom pesan membuka tiga pilihan: **Galeri** (pilih beberapa foto sekaligus), **Kamera**, dan **Dokumen PDF**. Di komputer, foto juga bisa ditempel (Ctrl+V) atau diseret ke jendela chat.
+
+- Foto diperkecil otomatis (maks. 1600 px) sebelum diunggah. PDF dan GIF dikirim apa adanya. Batas 10 MB per berkas, maksimal 10 berkas sekali kirim.
+- File disimpan di Supabase Storage, bucket privat `attachments`. Hanya anggota percakapan yang bisa membukanya (tautan sementara 1 jam).
+- Proyek baru: `schema.sql` sudah memuat semuanya. Proyek lama: jalankan `supabase/migration_attachments.sql` sekali di SQL Editor.
+- Paket gratis Supabase menyediakan 1 GB penyimpanan.
+
+## Ubah dan hapus pesan
+
+Pesan milik sendiri punya tombol titik tiga: **Ubah pesan** (muncul label "diedit") dan **Hapus untuk semua**. Pesan terhapus berubah menjadi "Pesan ini telah dihapus" bagi semua anggota; foto/PDF-nya ikut dihapus dari Storage. Hanya pengirim yang bisa mengubah atau menghapus, dan itu dijaga di database (fungsi `edit_message` dan `delete_message`), bukan hanya di tampilan. Proyek lama: jalankan `supabase/migration_edit_delete.sql`.
+
+Panduan lengkap VS Code + GitHub + Vercel ada di `DEPLOY.md`.
+
+## Catatan
+
+- Pengguna hanya bisa memulai chat dengan email atau no. HP yang sudah terdaftar.
+- Semua akses data dibatasi Row Level Security: hanya anggota percakapan yang bisa membaca atau mengirim pesan.
+- Pembuatan chat/grup dan penambahan anggota lewat fungsi RPC (lihat `schema.sql`).
+- Untuk dipasang sebagai aplikasi di HP, ganti ikon di `public/` dengan PNG 192 dan 512 px.
