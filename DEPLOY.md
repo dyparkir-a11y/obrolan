@@ -5,7 +5,7 @@
 2. **SQL Editor** → tempel seluruh isi `supabase/schema.sql` → **Run**.
    (Sudah termasuk: chat, grup, foto/PDF, edit dan hapus pesan, bucket `attachments`.)
    Jika sebelumnya sudah memakai versi lama, jalankan migrasi berurutan:
-   `migration_phone.sql` → `migration_attachments.sql` → `migration_edit_delete.sql` → `migration_voice_calls.sql` → `migration_username.sql` → `migration_profile.sql` → `migration_call_history.sql`.
+   `migration_phone.sql` → `migration_attachments.sql` → `migration_edit_delete.sql` → `migration_voice_calls.sql` → `migration_username.sql` → `migration_profile.sql` → `migration_call_history.sql` → `migration_video.sql`.
 3. Cek **Storage** → bucket `attachments` ada dan berstatus **Private**.
 4. **Project Settings → API**: salin *Project URL* dan *anon public key* (jangan pakai service_role).
 5. **Authentication → URL Configuration**: setelah Vercel jadi, isi *Site URL* dengan alamat Vercel Anda.

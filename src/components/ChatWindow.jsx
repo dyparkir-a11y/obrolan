@@ -6,7 +6,7 @@ import EmojiPicker from './EmojiPicker'
 import Attachment from './Attachment'
 import Lightbox from './Lightbox'
 import { startRecording, voiceSupported, MAX_SECONDS } from '../lib/voice'
-import { BUCKET, prepare, upload, isImage, sizeLabel, MAX_FILES } from '../lib/attach'
+import { BUCKET, prepare, upload, isImage, isVideo, sizeLabel, MAX_FILES } from '../lib/attach'
 import { titleOf, contactOf, peerOf, clock, dayLabel, sameDay, colorFor } from '../lib/util'
 
 const COLS = 'id,sender_id,body,created_at,attachment_path,attachment_name,attachment_type,attachment_size,attachment_duration,edited_at,deleted_at'
@@ -29,6 +29,7 @@ export default function ChatWindow({ conv, me, onBack, onChanged, onLeft, onCall
   const [rec, setRec] = useState(null)   // { ctl, secs }
   const galeri = useRef(null)
   const kamera = useRef(null)
+  const rekam = useRef(null)
   const dokumen = useRef(null)
   const bottom = useRef(null)
   const input = useRef(null)
@@ -97,7 +98,7 @@ export default function ChatWindow({ conv, me, onBack, onChanged, onLeft, onCall
     for (const f of files.slice(0, Math.max(room, 0))) {
       try {
         const p = await prepare(f)
-        added.push({ ...p, id: crypto.randomUUID(), preview: isImage(p.type) ? URL.createObjectURL(p.blob) : null })
+        added.push({ ...p, id: crypto.randomUUID(), preview: isImage(p.type) || isVideo(p.type) ? URL.createObjectURL(p.blob) : null })
       } catch (e) {
         setError(`${f.name}: ${e.message}`)
       }
@@ -390,7 +391,7 @@ export default function ChatWindow({ conv, me, onBack, onChanged, onLeft, onCall
       {error && <p role="alert" className="px-4 py-2 text-sm text-red-700 bg-red-50">{error}</p>}
       {drag && (
         <div className="pointer-events-none absolute inset-0 z-20 grid place-items-center bg-sea/10 border-2 border-dashed border-sea text-sea font-semibold">
-          Lepaskan untuk mengirim foto atau PDF
+          Lepaskan untuk mengirim foto, video, atau PDF
         </div>
       )}
       {pending.length > 0 && (
@@ -398,7 +399,12 @@ export default function ChatWindow({ conv, me, onBack, onChanged, onLeft, onCall
           <div className="flex gap-2 overflow-x-auto pb-2">
             {pending.map((p) => (
               <div key={p.id} className="relative shrink-0">
-                {p.preview ? (
+                {p.preview && isVideo(p.type) ? (
+                  <div className="relative h-20 w-20 overflow-hidden rounded-xl bg-black">
+                    <video src={p.preview + '#t=0.1'} muted playsInline preload="metadata" aria-label={p.name} className="h-full w-full object-cover" />
+                    <span className="absolute bottom-1 left-1 rounded bg-black/60 px-1 text-[11px] text-white">{sizeLabel(p.size)}</span>
+                  </div>
+                ) : p.preview ? (
                   <img src={p.preview} alt={p.name} className="h-20 w-20 rounded-xl object-cover bg-mist" />
                 ) : (
                   <div className="grid h-20 w-28 place-items-center rounded-xl bg-mist px-2 text-center">
@@ -426,13 +432,14 @@ export default function ChatWindow({ conv, me, onBack, onChanged, onLeft, onCall
         </div>
       )}
       {menu && (
-        <div className="bg-white border-t border-line px-3 py-3 grid grid-cols-3 gap-2" role="menu">
+        <div className="bg-white border-t border-line px-3 py-3 grid grid-cols-4 gap-2" role="menu">
           {[
-            ['Galeri', () => galeri.current?.click(), 'M3 5h18v14H3zM3 16l5-5 4 4 3-3 6 6M9 9.5h.01'],
-            ['Kamera', () => kamera.current?.click(), 'M4 8h3l2-3h6l2 3h3v11H4zM12 17a4 4 0 1 0 0-8 4 4 0 0 0 0 8z'],
-            ['Dokumen PDF', () => dokumen.current?.click(), 'M6 3h9l4 4v14H6zM14 3v5h5M9 13h6M9 17h6'],
-          ].map(([label, fn, d]) => (
-            <button key={label} type="button" role="menuitem" onClick={fn}
+            ['Galeri', 'Pilih foto atau video dari galeri', () => galeri.current?.click(), 'M3 5h18v14H3zM3 16l5-5 4 4 3-3 6 6M9 9.5h.01'],
+            ['Foto', 'Buka kamera dan ambil foto', () => kamera.current?.click(), 'M4 8h3l2-3h6l2 3h3v11H4zM12 17a4 4 0 1 0 0-8 4 4 0 0 0 0 8z'],
+            ['Video', 'Buka kamera dan rekam video', () => rekam.current?.click(), 'M23 7l-7 5 7 5zM1 5h15v14H1z'],
+            ['PDF', 'Kirim dokumen PDF', () => dokumen.current?.click(), 'M6 3h9l4 4v14H6zM14 3v5h5M9 13h6M9 17h6'],
+          ].map(([label, aria, fn, d]) => (
+            <button key={label} type="button" role="menuitem" aria-label={aria} onClick={fn}
               className="flex min-h-[72px] flex-col items-center justify-center gap-1 rounded-xl bg-mist text-sm font-semibold text-ink hover:bg-sea-soft">
               <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className="text-sea" aria-hidden="true"><path d={d} /></svg>
               {label}
@@ -440,8 +447,9 @@ export default function ChatWindow({ conv, me, onBack, onChanged, onLeft, onCall
           ))}
         </div>
       )}
-      <input ref={galeri} type="file" accept="image/*" multiple hidden onChange={(e) => { addFiles(e.target.files); e.target.value = '' }} />
+      <input ref={galeri} type="file" accept="image/*,video/*" multiple hidden onChange={(e) => { addFiles(e.target.files); e.target.value = '' }} />
       <input ref={kamera} type="file" accept="image/*" capture="environment" hidden onChange={(e) => { addFiles(e.target.files); e.target.value = '' }} />
+      <input ref={rekam} type="file" accept="video/*" capture="environment" hidden onChange={(e) => { addFiles(e.target.files); e.target.value = '' }} />
       <input ref={dokumen} type="file" accept="application/pdf,.pdf" multiple hidden onChange={(e) => { addFiles(e.target.files); e.target.value = '' }} />
       {emoji && <EmojiPicker onPick={(e) => { setText((v) => v + e); input.current?.focus() }} />}
       {rec ? (
@@ -459,7 +467,7 @@ export default function ChatWindow({ conv, me, onBack, onChanged, onLeft, onCall
         <button
           type="button"
           onClick={() => { setMenu((v) => !v); setEmoji(false) }}
-          aria-label="Lampirkan foto atau PDF"
+          aria-label="Lampirkan foto, video, atau PDF"
           aria-expanded={menu}
           className={`shrink-0 h-11 w-11 grid place-items-center rounded-full text-sea ${menu ? 'bg-sea-soft' : ''}`}
         >

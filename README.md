@@ -50,11 +50,11 @@ Catatan: lewat cara ini aplikasi belum ada di Play Store atau App Store. Untuk i
 
 Tombol emoji ada di kolom pesan. Papan ketik HP juga tetap bisa dipakai untuk emoji.
 
-## Kirim foto dan PDF
+## Kirim foto, video, dan PDF
 
-Tombol klip di samping kolom pesan membuka tiga pilihan: **Galeri** (pilih beberapa foto sekaligus), **Kamera**, dan **Dokumen PDF**. Di komputer, foto juga bisa ditempel (Ctrl+V) atau diseret ke jendela chat.
+Tombol klip di samping kolom pesan membuka empat pilihan: **Galeri** (foto atau video, boleh beberapa sekaligus), **Foto** (langsung membuka kamera belakang), **Video** (langsung merekam), dan **PDF**. Di dalam kamera bawaan HP, ketuk ikon putar untuk pindah ke kamera depan atau belakang. Di komputer, pilihan Foto dan Video membuka pemilih file. Di komputer, foto juga bisa ditempel (Ctrl+V) atau diseret ke jendela chat.
 
-- Foto diperkecil otomatis (maks. 1600 px) sebelum diunggah. PDF dan GIF dikirim apa adanya. Batas 10 MB per berkas, maksimal 10 berkas sekali kirim.
+- Foto diperkecil otomatis (maks. 1600 px) sebelum diunggah. PDF, GIF, dan video dikirim apa adanya. Batas 10 MB untuk foto dan PDF, 50 MB untuk video (batas file paket gratis Supabase), maksimal 10 berkas sekali kirim. Proyek lama: jalankan `supabase/migration_video.sql`.
 - File disimpan di Supabase Storage, bucket privat `attachments`. Hanya anggota percakapan yang bisa membukanya (tautan sementara 1 jam).
 - Proyek baru: `schema.sql` sudah memuat semuanya. Proyek lama: jalankan `supabase/migration_attachments.sql` sekali di SQL Editor.
 - Paket gratis Supabase menyediakan 1 GB penyimpanan.

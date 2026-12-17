@@ -2,10 +2,20 @@ import { supabase } from './supabase'
 
 export const BUCKET = 'attachments'
 export const MAX_BYTES = 10 * 1024 * 1024
+export const MAX_VIDEO_BYTES = 50 * 1024 * 1024
 export const MAX_FILES = 10
 const MAX_SIDE = 1600
 
 export const isImage = (t = '') => t.startsWith('image/')
+export const isVideo = (t = '') => t.startsWith('video/')
+const VIDEO_TYPES = ['video/mp4', 'video/webm', 'video/quicktime']
+const videoTypeOf = (f) => {
+  if (VIDEO_TYPES.includes(f.type)) return f.type
+  if (/\.mov$/i.test(f.name)) return 'video/quicktime'
+  if (/\.mp4$|\.m4v$/i.test(f.name)) return 'video/mp4'
+  if (/\.webm$/i.test(f.name)) return 'video/webm'
+  return ''
+}
 
 export function sizeLabel(n = 0) {
   if (n < 1024 * 1024) return Math.max(1, Math.round(n / 1024)) + ' KB'
@@ -41,6 +51,13 @@ async function shrink(file) {
 export async function prepare(file) {
   const type = file.type || (/\.pdf$/i.test(file.name) ? 'application/pdf' : '')
 
+  const vt = videoTypeOf(file)
+  if (vt) {
+    if (file.size > MAX_VIDEO_BYTES) {
+      throw new Error(`Video terlalu besar (${sizeLabel(file.size)}). Maksimal 50 MB. Pilih video yang lebih pendek.`)
+    }
+    return { blob: file, name: file.name, type: vt, size: file.size }
+  }
   if (type === 'application/pdf') {
     if (file.size > MAX_BYTES) throw new Error('PDF terlalu besar. Maksimal 10 MB.')
     return { blob: file, name: file.name, type, size: file.size }
@@ -54,7 +71,7 @@ export async function prepare(file) {
     if (blob.size > MAX_BYTES) throw new Error('Foto terlalu besar. Maksimal 10 MB.')
     return { blob, name: file.name.replace(/\.[^.]+$/, '') + '.jpg', type: 'image/jpeg', size: blob.size }
   }
-  throw new Error('Hanya foto atau PDF yang bisa dikirim.')
+  throw new Error('Hanya foto, video, atau PDF yang bisa dikirim.')
 }
 
 export async function upload(convId, item) {

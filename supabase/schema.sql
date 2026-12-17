@@ -55,7 +55,8 @@ create table public.messages (
     and (attachment_path is null or (
           attachment_path like conversation_id::text || '/%'
           and attachment_type in ('image/jpeg','image/png','image/webp','image/gif','application/pdf',
-                                'audio/mp4','audio/webm','audio/ogg','audio/mpeg')
+                                'audio/mp4','audio/webm','audio/ogg','audio/mpeg',
+                                'video/mp4','video/webm','video/quicktime')
           and attachment_name is not null))
   )
 );
@@ -301,6 +302,7 @@ language sql stable security invoker set search_path = public as $$
         when m.deleted_at is not null then 'Pesan dihapus'
         when m.attachment_path is null then m.body
         when m.attachment_type like 'audio/%' then 'Pesan suara'
+        when m.attachment_type like 'video/%' then case when length(trim(m.body)) > 0 then 'Video: ' || m.body else 'Video' end
         when m.attachment_type = 'application/pdf' then 'Dokumen: ' || m.attachment_name
         when length(trim(m.body)) > 0 then 'Foto: ' || m.body
         else 'Foto'
@@ -319,11 +321,12 @@ alter publication supabase_realtime add table public.conversation_members;
 
 -- Bucket privat: file hanya bisa dilihat anggota percakapan terkait.
 insert into storage.buckets (id, name, public, file_size_limit, allowed_mime_types)
-values ('attachments', 'attachments', false, 10485760,
+values ('attachments', 'attachments', false, 52428800,
         array['image/jpeg','image/png','image/webp','image/gif','application/pdf',
-              'audio/mp4','audio/webm','audio/ogg','audio/mpeg'])
+              'audio/mp4','audio/webm','audio/ogg','audio/mpeg',
+              'video/mp4','video/webm','video/quicktime'])
 on conflict (id) do update
-  set public = false, file_size_limit = 10485760,
+  set public = false, file_size_limit = 52428800,
       allowed_mime_types = excluded.allowed_mime_types;
 
 drop policy if exists attachments_insert on storage.objects;

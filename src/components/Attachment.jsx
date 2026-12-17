@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { signedUrl, isImage, isAudio, sizeLabel } from '../lib/attach'
+import { signedUrl, isImage, isAudio, isVideo, sizeLabel } from '../lib/attach'
 import VoiceNote from './VoiceNote'
 
 export default function Attachment(props) {
@@ -15,6 +15,23 @@ function FileAttachment({ m, mine, onOpen }) {
     signedUrl(m.attachment_path).then((u) => on && setUrl(u)).catch(() => on && setFailed(true))
     return () => { on = false }
   }, [m.attachment_path])
+
+  if (isVideo(m.attachment_type)) {
+    return (
+      <div className="w-[240px] max-w-full overflow-hidden rounded-xl bg-black">
+        {url ? (
+          <video
+            src={url + '#t=0.1'} controls playsInline preload="metadata"
+            aria-label={m.attachment_name || 'Video'} className="block w-full max-h-80"
+          />
+        ) : (
+          <span className="grid h-[135px] place-items-center text-xs text-white/70">
+            {failed ? 'Video tidak bisa dimuat' : 'Memuat…'}
+          </span>
+        )}
+      </div>
+    )
+  }
 
   if (isImage(m.attachment_type)) {
     return (
