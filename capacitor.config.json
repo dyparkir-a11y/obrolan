@@ -1,0 +1,11 @@
+{
+  "appId": "com.dy.talkdytalk",
+  "appName": "Talk dy Talk",
+  "webDir": "dist",
+  "server": {
+    "url": "https://talkdytalk.vercel.app",
+    "androidScheme": "https",
+    "cleartext": false
+  },
+  "android": { "allowMixedContent": false }
+}

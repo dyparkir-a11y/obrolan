@@ -45,3 +45,16 @@ vercel env add VITE_SUPABASE_URL
 vercel env add VITE_SUPABASE_ANON_KEY
 vercel --prod
 ```
+
+
+## APK Android (unduh & pasang)
+
+Aplikasi dibungkus dengan Capacitor; isinya selalu memuat `https://talkdytalk.vercel.app`, jadi setiap `git push` ke Vercel otomatis menjadi pembaruan aplikasi tanpa pasang ulang APK.
+
+APK dibuat otomatis oleh GitHub (tanpa Android Studio):
+1. Push proyek ke GitHub seperti biasa (folder `android/` dan `.github/workflows/android.yml` ikut).
+2. Buka repo di GitHub, tab **Actions**, workflow **Build APK Android** (otomatis jalan, atau klik **Run workflow**). Tunggu sekitar 5-8 menit sampai hijau.
+3. Buka tab **Releases** di repo, rilis **Talk dy Talk (APK terbaru)**, unduh `talkdytalk.apk`.
+4. Di HP Android: buka file APK, izinkan "Pasang dari sumber ini", lalu pasang.
+
+Jika repo privat, tautan Releases hanya bisa dibuka oleh akun yang punya akses; untuk dibagikan ke orang lain, jadikan repo publik atau unggah APK ke Google Drive. APK ini bertanda tangan debug (untuk dibagikan langsung). Untuk Play Store dibutuhkan build release bertanda tangan sendiri.

@@ -7,7 +7,8 @@
     "dev": "vite",
     "build": "vite build",
     "preview": "vite preview",
-    "db": "node scripts/db.mjs"
+    "db": "node scripts/db.mjs",
+    "apk:sync": "vite build && cap sync android"
   },
   "dependencies": {
     "@supabase/supabase-js": "^2.45.0",
@@ -15,6 +16,9 @@
     "react-dom": "^18.3.1"
   },
   "devDependencies": {
+    "@capacitor/android": "^6.2.4",
+    "@capacitor/cli": "^6.2.4",
+    "@capacitor/core": "^6.2.4",
     "@vitejs/plugin-react": "^4.3.1",
     "autoprefixer": "^10.4.20",
     "pg": "^8.23.1",

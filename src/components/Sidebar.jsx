@@ -25,23 +25,23 @@ export default function Sidebar({ convs, me, profile, activeId, loading, onSelec
 
   return (
     <>
-      <header className="flex items-center justify-between px-4 pt-[max(env(safe-area-inset-top),0.75rem)] pb-3">
-        <h1 className="text-xl font-bold text-sea">Talk dy Talk</h1>
-        <div className="flex items-center gap-1">
-          <button
-            onClick={onNew}
-            className="rounded-full bg-sea text-white text-sm font-semibold px-4 py-2 hover:bg-sea-dark focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sea"
-          >
-            Chat baru
-          </button>
-          <button onClick={onProfile} className="flex min-h-11 items-center gap-2 rounded-full px-1.5 hover:bg-mist" aria-label="Profil saya">
-            <Avatar name={profile?.display_name || profile?.username || '?'} seed={me} size={32} photo={profile?.avatar_path} />
-            <span className="max-w-[80px] truncate text-sm font-semibold text-sea">{profile?.username ? '@' + profile.username : 'Profil'}</span>
-          </button>
-          <button onClick={() => supabase.auth.signOut()} className="text-sm text-ink/60 hover:text-ink px-2 py-2 min-h-11">
-            Keluar
-          </button>
-        </div>
+      <header className="flex items-center gap-2 px-4 pt-[max(env(safe-area-inset-top),0.75rem)] pb-3">
+        <h1 className="min-w-0 flex-1 truncate whitespace-nowrap text-xl font-bold text-sea">Talk dy Talk</h1>
+        <button
+          onClick={onNew}
+          aria-label="Chat baru"
+          className="grid h-11 w-11 shrink-0 place-items-center rounded-full bg-sea text-white hover:bg-sea-dark focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sea md:w-auto md:px-4 md:text-sm md:font-semibold"
+        >
+          <svg className="md:hidden" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14" /></svg>
+          <span className="hidden md:inline">Chat baru</span>
+        </button>
+        <button onClick={onProfile} className="flex h-11 shrink-0 items-center gap-2 rounded-full pr-1 hover:bg-mist" aria-label="Profil saya">
+          <Avatar name={profile?.display_name || profile?.username || '?'} seed={me} size={40} photo={profile?.avatar_path} />
+          <span className="hidden max-w-[110px] truncate text-sm font-semibold text-sea md:inline">{profile?.username ? '@' + profile.username : 'Profil'}</span>
+        </button>
+        <button onClick={() => supabase.auth.signOut()} aria-label="Keluar" title="Keluar" className="grid h-11 w-11 shrink-0 place-items-center rounded-full text-ink/60 hover:bg-mist hover:text-ink">
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4M16 17l5-5-5-5M21 12H9" /></svg>
+        </button>
       </header>
 
       <div role="tablist" aria-label="Bagian" className="mx-4 mb-3 flex gap-1 rounded-full bg-mist p-1">
