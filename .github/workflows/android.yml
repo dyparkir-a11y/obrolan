@@ -25,7 +25,9 @@ jobs:
       - run: npx cap sync android
       - name: Build APK
         working-directory: android
-        run: ./gradlew assembleDebug --no-daemon
+        run: |
+          chmod +x gradlew
+          ./gradlew assembleDebug --no-daemon
       - name: Ganti nama APK
         run: cp android/app/build/outputs/apk/debug/app-debug.apk talkdytalk.apk
       - uses: actions/upload-artifact@v4

@@ -6,3 +6,9 @@ html, body, #root { height: 100%; }
 body { @apply bg-mist text-ink font-sans antialiased; }
 textarea, input, button { font-family: inherit; }
 @media (prefers-reduced-motion: reduce) { * { animation: none !important; transition: none !important; } }
+
+html { -webkit-text-size-adjust: 100%; }
+body { overscroll-behavior-y: none; -webkit-tap-highlight-color: transparent; }
+button, a, [role="tab"] { touch-action: manipulation; }
+/* 16px di HP supaya iOS tidak memperbesar layar saat mengetik */
+@media (max-width: 767px) { input, textarea, select { font-size: 16px; } }

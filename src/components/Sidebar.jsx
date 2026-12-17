@@ -64,7 +64,7 @@ export default function Sidebar({ convs, me, profile, activeId, loading, onSelec
           value={q}
           onChange={(e) => setQ(e.target.value)}
           placeholder="Cari percakapan"
-          className="w-full rounded-full bg-mist px-4 py-2.5 text-sm outline-none focus:ring-2 focus:ring-sea/40"
+          className="w-full rounded-full bg-mist px-4 py-2.5 text-base outline-none md:text-sm focus:ring-2 focus:ring-sea/40"
         />
       </div>
 

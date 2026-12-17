@@ -41,8 +41,8 @@ export default function InstallPrompt() {
     <div
       role="region"
       aria-label="Pasang aplikasi"
-      className="fixed inset-x-3 bottom-3 z-30 mx-auto max-w-md rounded-2xl bg-ink text-white p-4 shadow-lg flex items-center gap-3"
-      style={{ marginBottom: 'env(safe-area-inset-bottom)' }}
+      className="fixed inset-x-3 bottom-[calc(5rem+env(safe-area-inset-bottom))] z-30 md:bottom-3 mx-auto max-w-md rounded-2xl bg-ink text-white p-4 shadow-lg flex items-center gap-3"
+     
     >
       <div className="min-w-0 flex-1 text-sm">
         <p className="font-semibold">{android || ios ? 'Pasang Talk dy Talk di HP kamu' : 'Pasang Talk dy Talk di komputer'}</p>

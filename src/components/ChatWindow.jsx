@@ -121,6 +121,13 @@ export default function ChatWindow({ conv, me, onBack, onChanged, onLeft, onCall
 
   const add = (m) => setMessages((prev) => (prev.some((x) => x.id === m.id) ? prev : [...prev, m]))
 
+  useEffect(() => {
+    const el = input.current
+    if (!el) return
+    el.style.height = 'auto'
+    el.style.height = Math.min(el.scrollHeight, 128) + 'px'
+  }, [text])
+
   async function send() {
     if (sending) return
     const body = text.trim()
@@ -274,11 +281,13 @@ export default function ChatWindow({ conv, me, onBack, onChanged, onLeft, onCall
 
   return (
     <div className="relative flex min-h-0 flex-1 flex-col" onDragOver={(e) => { e.preventDefault(); setDrag(true) }} onDragLeave={(e) => { if (e.currentTarget === e.target) setDrag(false) }} onDrop={onDrop}>
-      <header className="flex items-center gap-3 bg-white border-b border-line px-3 pt-[max(env(safe-area-inset-top),0.5rem)] pb-2">
-        <button onClick={onBack} className="md:hidden p-2 -ml-1 text-sea font-semibold" aria-label="Kembali">←</button>
+      <header className="flex items-center gap-2 bg-white border-b border-line px-3 pt-[max(env(safe-area-inset-top),0.5rem)] pb-2 sm:gap-3">
+        <button onClick={onBack} className="grid h-11 w-11 shrink-0 place-items-center rounded-full text-sea hover:bg-mist md:hidden -ml-2" aria-label="Kembali">
+          <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M15 5l-7 7 7 7" /></svg>
+        </button>
         <button
           onClick={() => conv.is_group && setInfo(true)}
-          className={`flex items-center gap-3 min-w-0 text-left ${conv.is_group ? '' : 'cursor-default'}`}
+          className={`flex min-w-0 flex-1 items-center gap-3 text-left ${conv.is_group ? '' : 'cursor-default'}`}
         >
           <Avatar name={title} seed={conv.id} size={40} photo={peerOf(conv, me)?.avatar} />
           <div className="min-w-0">
@@ -287,7 +296,7 @@ export default function ChatWindow({ conv, me, onBack, onChanged, onLeft, onCall
           </div>
         </button>
         {!conv.is_group && onCall && (
-          <div className="ml-auto flex shrink-0 items-center">
+          <div className="flex shrink-0 items-center">
             {[['Telepon suara', false, 'M22 16.9v3a2 2 0 0 1-2.2 2 19.8 19.8 0 0 1-8.6-3.1 19.5 19.5 0 0 1-6-6A19.8 19.8 0 0 1 2.1 4.2 2 2 0 0 1 4.1 2h3a2 2 0 0 1 2 1.7c.1 1 .4 1.9.7 2.8a2 2 0 0 1-.5 2.1L8 9.9a16 16 0 0 0 6 6l1.3-1.3a2 2 0 0 1 2.1-.4c.9.3 1.8.6 2.8.7a2 2 0 0 1 1.7 2z'],
               ['Telepon video', true, 'M23 7l-7 5 7 5zM1 5h15v14H1z']].map(([label, video, d]) => (
               <button key={label} type="button" onClick={() => dial(video)} disabled={inCall} aria-label={label}
@@ -506,7 +515,7 @@ export default function ChatWindow({ conv, me, onBack, onChanged, onLeft, onCall
           onKeyDown={onKey}
           onPaste={onPaste}
           placeholder={pending.length ? 'Tambah keterangan' : 'Tulis pesan'}
-          className="flex-1 resize-none rounded-2xl bg-mist px-4 py-2.5 outline-none focus:ring-2 focus:ring-sea/40"
+          className="min-h-11 max-h-32 min-w-0 flex-1 resize-none rounded-2xl bg-mist px-4 py-2.5 leading-snug outline-none focus:ring-2 focus:ring-sea/40"
         />
         {!text.trim() && !pending.length && voiceSupported() ? (
           <button
@@ -522,9 +531,13 @@ export default function ChatWindow({ conv, me, onBack, onChanged, onLeft, onCall
           <button
             onClick={send}
             disabled={sending || (!text.trim() && !pending.length)}
-            className="rounded-full bg-sea hover:bg-sea-dark disabled:opacity-40 text-white font-semibold px-5 py-2.5"
+            aria-label="Kirim"
+            className="grid h-11 shrink-0 place-items-center rounded-full bg-sea px-3 font-semibold text-white hover:bg-sea-dark disabled:opacity-40 sm:px-5"
           >
-            {sending ? 'Mengirim…' : 'Kirim'}
+            {sending ? '…' : (<>
+              <svg className="sm:hidden" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M22 2L11 13M22 2l-7 20-4-9-9-4z" /></svg>
+              <span className="hidden sm:inline">Kirim</span>
+            </>)}
           </button>
         )}
       </div>
