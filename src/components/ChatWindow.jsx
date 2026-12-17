@@ -27,6 +27,7 @@ export default function ChatWindow({ conv, me, onBack, onChanged, onLeft, onCall
   const [editing, setEditing] = useState(null)   // { id, text }
   const [busyId, setBusyId] = useState(null)
   const [rec, setRec] = useState(null)   // { ctl, secs }
+  const [lvl, setLvl] = useState(0)
   const galeri = useRef(null)
   const kamera = useRef(null)
   const rekam = useRef(null)
@@ -201,6 +202,11 @@ export default function ChatWindow({ conv, me, onBack, onChanged, onLeft, onCall
   }, [!!rec])
 
   useEffect(() => { if (rec && rec.secs >= MAX_SECONDS) sendVoice() }, [rec?.secs])
+  useEffect(() => {
+    if (!rec) { setLvl(0); return }
+    const t = setInterval(() => setLvl(Math.min(1, rec.ctl.level() * 8)), 100)
+    return () => clearInterval(t)
+  }, [!!rec])
   const recRef = useRef(null)
   recRef.current = rec
   useEffect(() => () => recRef.current?.ctl.cancel(), [])
@@ -223,6 +229,11 @@ export default function ChatWindow({ conv, me, onBack, onChanged, onLeft, onCall
     setSending(true); setRec(null)
     try {
       const v = await cur.ctl.stop()
+      if (v.peak < 0.004 || v.size < 1500) {
+        setError('Tidak ada suara yang terekam. Periksa mikrofon: izin browser, headset Bluetooth, atau mikrofon yang tertutup. Lalu rekam lagi.')
+        setSending(false)
+        return
+      }
       if (v.size > 10 * 1024 * 1024) throw new Error('big')
       const path = await upload(conv.id, v)
       const { data, error } = await supabase
@@ -457,6 +468,7 @@ export default function ChatWindow({ conv, me, onBack, onChanged, onLeft, onCall
           <button type="button" onClick={cancelVoice} className="min-h-11 rounded-full px-4 font-semibold text-red-700">Batal</button>
           <div className="flex flex-1 items-center justify-center gap-2" role="status" aria-live="off">
             <span className="h-3 w-3 animate-pulse rounded-full bg-red-600" aria-hidden="true" />
+            <span className="h-2 w-16 overflow-hidden rounded-full bg-line" aria-hidden="true"><span className="block h-full bg-sea transition-[width] duration-100" style={{ width: Math.round(lvl * 100) + '%' }} /></span>
             <span className="font-semibold tabular-nums">{Math.floor(rec.secs / 60)}:{String(rec.secs % 60).padStart(2, '0')}</span>
             <span className="text-sm text-ink/60">Merekam…</span>
           </div>

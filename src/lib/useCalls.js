@@ -21,7 +21,10 @@ async function getMedia(video) {
     throw new Error('Browser ini tidak mendukung panggilan. Buka lewat alamat https.')
   }
   try {
-    return await navigator.mediaDevices.getUserMedia({ audio: true, video: video ? { facingMode: 'user' } : false })
+    return await navigator.mediaDevices.getUserMedia({
+      audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true, channelCount: 1 },
+      video: video ? { facingMode: 'user', width: { ideal: 1280 }, height: { ideal: 720 }, frameRate: { ideal: 30, max: 30 } } : false,
+    })
   } catch {
     throw new Error(video ? 'Izin kamera/mikrofon ditolak.' : 'Izin mikrofon ditolak.')
   }
@@ -86,9 +89,32 @@ export function useCalls(me, convs, onLogged) {
     }
   }
 
+  // Bitrate lebih tinggi agar gambar tajam dan suara jernih (browser menurunkannya sendiri bila jaringan lemah).
+  function tune(p) {
+    for (const sd of p.getSenders()) {
+      if (!sd.track) continue
+      try {
+        const prm = sd.getParameters()
+        if (!prm.encodings || !prm.encodings.length) prm.encodings = [{}]
+        if (sd.track.kind === 'video') {
+          prm.encodings[0].maxBitrate = 2_500_000
+          prm.encodings[0].maxFramerate = 30
+          prm.degradationPreference = 'balanced'
+        } else {
+          prm.encodings[0].maxBitrate = 48_000
+        }
+        sd.setParameters(prm).catch(() => {})
+      } catch {}
+    }
+  }
+
   function makePc(convId) {
     const p = new RTCPeerConnection({ iceServers: iceServers() })
-    stream.current.getTracks().forEach((t) => p.addTrack(t, stream.current))
+    stream.current.getTracks().forEach((t) => {
+      if (t.kind === 'video') t.contentHint = 'motion'
+      p.addTrack(t, stream.current)
+    })
+    tune(p)
     p.ontrack = (e) => setRemote(e.streams[0] || null)
     p.onicecandidate = (e) => {
       if (e.candidate) send(convId, { type: 'ice', callId: cur.current?.callId, candidate: e.candidate.toJSON() })
@@ -97,6 +123,7 @@ export function useCalls(me, convs, onLogged) {
       if (pc.current !== p) return
       if (p.connectionState === 'connected') {
         connectedAt.current = connectedAt.current || Date.now()
+        tune(p) // bitrate hanya bisa diatur setelah negosiasi selesai
         setCall((c) => c && { ...c, status: 'active', since: c.since || connectedAt.current })
       }
       if (p.connectionState === 'failed') finish('Koneksi terputus', 'failed')
@@ -264,7 +291,8 @@ export function useCalls(me, convs, onLogged) {
     const next = facing === 'user' ? 'environment' : 'user'
     old.stop() // beberapa HP hanya mengizinkan satu kamera terbuka
     let nt = null
-    for (const v of [{ facingMode: { exact: next } }, { facingMode: next }]) {
+    const hd = { width: { ideal: 1280 }, height: { ideal: 720 }, frameRate: { ideal: 30, max: 30 } }
+    for (const v of [{ ...hd, facingMode: { exact: next } }, { ...hd, facingMode: next }]) {
       try { nt = (await navigator.mediaDevices.getUserMedia({ video: v })).getVideoTracks()[0]; break } catch {}
     }
     if (!nt) { // gagal: kembalikan kamera semula
@@ -275,6 +303,7 @@ export function useCalls(me, convs, onLogged) {
       setLocal(new MediaStream(st.getTracks()))
       throw new Error('Kamera lain tidak tersedia di perangkat ini.')
     }
+    nt.contentHint = 'motion'
     nt.enabled = !camOffRef.current
     const sender = pc.current?.getSenders().find((x) => x.track === null || x.track?.kind === 'video')
     if (sender) await sender.replaceTrack(nt)

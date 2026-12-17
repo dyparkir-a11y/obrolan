@@ -21,6 +21,8 @@ export default function VoiceNote({ m, mine }) {
     const a = audio.current
     if (!a) return
     try {
+      a.muted = false
+      a.volume = 1
       if (a.paused) await a.play()
       else a.pause()
     } catch {
@@ -50,7 +52,7 @@ export default function VoiceNote({ m, mine }) {
           <div className={`h-full ${mine ? 'bg-white' : 'bg-sea'}`} style={{ width: pct + '%' }} />
         </div>
         <div className={`mt-1 text-xs ${mine ? 'text-white/80' : 'text-ink/60'}`}>
-          {failed ? 'Tidak bisa diputar' : playing || pos ? `${mmss(pos)} / ${mmss(total)}` : mmss(total)}
+          {failed ? 'Tidak bisa diputar. Cek volume media HP.' : playing || pos ? `${mmss(pos)} / ${mmss(total)}` : mmss(total)}
         </div>
       </div>
       {url && (

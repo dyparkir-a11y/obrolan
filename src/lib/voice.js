@@ -13,20 +13,44 @@ const extOf = (t) => (t === 'audio/mp4' ? 'm4a' : t === 'audio/ogg' ? 'ogg' : 'w
 export async function startRecording() {
   let stream
   try {
-    stream = await navigator.mediaDevices.getUserMedia({ audio: true })
+    stream = await navigator.mediaDevices.getUserMedia({
+      audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true, channelCount: 1 },
+    })
   } catch {
     throw new Error('Izin mikrofon ditolak. Aktifkan mikrofon untuk situs ini di pengaturan browser.')
   }
   const mimeType = TYPES.find((t) => MediaRecorder.isTypeSupported(t))
-  const rec = mimeType ? new MediaRecorder(stream, { mimeType }) : new MediaRecorder(stream)
+  const opts = { audioBitsPerSecond: 64000, ...(mimeType ? { mimeType } : {}) }
+  const rec = new MediaRecorder(stream, opts)
+
+  // Pengukur level suara: memastikan mikrofon benar-benar menangkap suara.
+  let ac = null, analyser = null, peak = 0
+  const buf = new Float32Array(1024)
+  try {
+    ac = new (window.AudioContext || window.webkitAudioContext)()
+    analyser = ac.createAnalyser()
+    analyser.fftSize = 1024
+    ac.createMediaStreamSource(stream).connect(analyser)
+    ac.resume?.()
+  } catch { ac = null; analyser = null }
+  const level = () => {
+    if (!analyser) return 0
+    analyser.getFloatTimeDomainData(buf)
+    let sum = 0
+    for (let i = 0; i < buf.length; i++) sum += buf[i] * buf[i]
+    const rms = Math.sqrt(sum / buf.length)
+    if (rms > peak) peak = rms
+    return rms
+  }
   const chunks = []
   const t0 = Date.now()
   rec.ondataavailable = (e) => e.data?.size && chunks.push(e.data)
   rec.start(250)
 
-  const release = () => stream.getTracks().forEach((t) => t.stop())
+  const release = () => { stream.getTracks().forEach((t) => t.stop()); ac?.close?.().catch(() => {}) }
 
   return {
+    level,
     // Hentikan dan ambil hasilnya.
     stop: () =>
       new Promise((resolve) => {
@@ -35,7 +59,7 @@ export async function startRecording() {
           const type = baseType(rec.mimeType || mimeType)
           const blob = new Blob(chunks, { type })
           const seconds = Math.max(1, Math.round((Date.now() - t0) / 1000))
-          resolve({ blob, type, size: blob.size, seconds, name: `suara-${Date.now()}.${extOf(type)}` })
+          resolve({ blob, type, size: blob.size, seconds, peak, name: `suara-${Date.now()}.${extOf(type)}` })
         }
         if (rec.state !== 'inactive') rec.stop()
         else rec.onstop()
