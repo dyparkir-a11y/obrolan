@@ -3,6 +3,8 @@ import { supabase } from './lib/supabase'
 import Sidebar from './components/Sidebar'
 import ChatWindow from './components/ChatWindow'
 import NewChat from './components/NewChat'
+import CallOverlay from './components/CallOverlay'
+import { useCalls } from './lib/useCalls'
 
 export default function Chat({ session }) {
   const me = session.user.id
@@ -28,6 +30,12 @@ export default function Chat({ session }) {
   }, [me, refresh])
 
   const active = convs.find((c) => c.id === activeId)
+  const calls = useCalls(me, convs)
+  const nameOf = (id) => {
+    const c = convs.find((x) => !x.is_group && (x.members || []).some((m) => m.id === id))
+    const m = c && c.members.find((x) => x.id === id)
+    return (m && (m.name || m.email || m.phone)) || 'Kontak'
+  }
 
   async function created(id) {
     setShowNew(false)
@@ -58,6 +66,8 @@ export default function Chat({ session }) {
             onBack={() => setActiveId(null)}
             onChanged={refresh}
             onLeft={() => { setActiveId(null); refresh() }}
+            onCall={calls.startCall}
+            inCall={!!calls.call}
           />
         ) : (
           <div className="flex-1 grid place-items-center px-8 text-center text-ink/60">
@@ -66,6 +76,7 @@ export default function Chat({ session }) {
         )}
       </main>
 
+      <CallOverlay calls={calls} nameOf={nameOf} />
       {showNew && <NewChat onClose={() => setShowNew(false)} onCreated={created} />}
     </div>
   )

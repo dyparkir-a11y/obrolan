@@ -1,7 +1,12 @@
 import { useEffect, useState } from 'react'
-import { signedUrl, isImage, sizeLabel } from '../lib/attach'
+import { signedUrl, isImage, isAudio, sizeLabel } from '../lib/attach'
+import VoiceNote from './VoiceNote'
 
-export default function Attachment({ m, mine, onOpen }) {
+export default function Attachment(props) {
+  return isAudio(props.m.attachment_type) ? <VoiceNote m={props.m} mine={props.mine} /> : <FileAttachment {...props} />
+}
+
+function FileAttachment({ m, mine, onOpen }) {
   const [url, setUrl] = useState(null)
   const [failed, setFailed] = useState(false)
 

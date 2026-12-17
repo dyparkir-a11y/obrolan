@@ -77,3 +77,5 @@ export async function signedUrl(path) {
   cache.set(path, { url: data.signedUrl, exp: Date.now() + 3600 * 1000 })
   return data.signedUrl
 }
+
+export const isAudio = (t = '') => t.startsWith('audio/')

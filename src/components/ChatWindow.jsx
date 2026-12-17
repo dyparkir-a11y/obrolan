@@ -5,12 +5,13 @@ import GroupInfo from './GroupInfo'
 import EmojiPicker from './EmojiPicker'
 import Attachment from './Attachment'
 import Lightbox from './Lightbox'
+import { startRecording, voiceSupported, MAX_SECONDS } from '../lib/voice'
 import { BUCKET, prepare, upload, isImage, sizeLabel, MAX_FILES } from '../lib/attach'
 import { titleOf, contactOf, clock, dayLabel, sameDay, colorFor } from '../lib/util'
 
-const COLS = 'id,sender_id,body,created_at,attachment_path,attachment_name,attachment_type,attachment_size,edited_at,deleted_at'
+const COLS = 'id,sender_id,body,created_at,attachment_path,attachment_name,attachment_type,attachment_size,attachment_duration,edited_at,deleted_at'
 
-export default function ChatWindow({ conv, me, onBack, onChanged, onLeft }) {
+export default function ChatWindow({ conv, me, onBack, onChanged, onLeft, onCall, inCall }) {
   const [messages, setMessages] = useState([])
   const [text, setText] = useState('')
   const [error, setError] = useState('')
@@ -25,6 +26,7 @@ export default function ChatWindow({ conv, me, onBack, onChanged, onLeft }) {
   const [confirmDel, setConfirmDel] = useState(null)
   const [editing, setEditing] = useState(null)   // { id, text }
   const [busyId, setBusyId] = useState(null)
+  const [rec, setRec] = useState(null)   // { ctl, secs }
   const galeri = useRef(null)
   const kamera = useRef(null)
   const dokumen = useRef(null)
@@ -191,6 +193,59 @@ export default function ChatWindow({ conv, me, onBack, onChanged, onLeft }) {
     onChanged()
   }
 
+  useEffect(() => {
+    if (!rec) return
+    const t = setInterval(() => setRec((r) => (r ? { ...r, secs: r.secs + 1 } : r)), 1000)
+    return () => clearInterval(t)
+  }, [!!rec])
+
+  useEffect(() => { if (rec && rec.secs >= MAX_SECONDS) sendVoice() }, [rec?.secs])
+  const recRef = useRef(null)
+  recRef.current = rec
+  useEffect(() => () => recRef.current?.ctl.cancel(), [])
+
+  async function startVoice() {
+    setError(''); setMenu(false); setEmoji(false)
+    try {
+      const ctl = await startRecording()
+      setRec({ ctl, secs: 0 })
+    } catch (e) {
+      setError(e.message)
+    }
+  }
+
+  function cancelVoice() { rec?.ctl.cancel(); setRec(null) }
+
+  async function sendVoice() {
+    const cur = rec
+    if (!cur || sending) return
+    setSending(true); setRec(null)
+    try {
+      const v = await cur.ctl.stop()
+      if (v.size > 10 * 1024 * 1024) throw new Error('big')
+      const path = await upload(conv.id, v)
+      const { data, error } = await supabase
+        .from('messages')
+        .insert({
+          conversation_id: conv.id, sender_id: me, body: '',
+          attachment_path: path, attachment_name: v.name, attachment_type: v.type,
+          attachment_size: v.size, attachment_duration: v.seconds,
+        })
+        .select(COLS)
+        .single()
+      if (error) throw error
+      add(data)
+    } catch {
+      setError('Pesan suara belum terkirim. Periksa koneksi lalu rekam lagi.')
+    }
+    setSending(false)
+  }
+
+  async function dial(video) {
+    setError('')
+    try { await onCall(conv, video) } catch (e) { setError(e.message) }
+  }
+
   function onPaste(e) {
     const files = Array.from(e.clipboardData?.files || []).filter((f) => f.type.startsWith('image/'))
     if (files.length) { e.preventDefault(); addFiles(files) }
@@ -219,6 +274,17 @@ export default function ChatWindow({ conv, me, onBack, onChanged, onLeft }) {
             <div className="text-xs text-ink/60 truncate">{subtitle}</div>
           </div>
         </button>
+        {!conv.is_group && onCall && (
+          <div className="ml-auto flex shrink-0 items-center">
+            {[['Telepon suara', false, 'M22 16.9v3a2 2 0 0 1-2.2 2 19.8 19.8 0 0 1-8.6-3.1 19.5 19.5 0 0 1-6-6A19.8 19.8 0 0 1 2.1 4.2 2 2 0 0 1 4.1 2h3a2 2 0 0 1 2 1.7c.1 1 .4 1.9.7 2.8a2 2 0 0 1-.5 2.1L8 9.9a16 16 0 0 0 6 6l1.3-1.3a2 2 0 0 1 2.1-.4c.9.3 1.8.6 2.8.7a2 2 0 0 1 1.7 2z'],
+              ['Telepon video', true, 'M23 7l-7 5 7 5zM1 5h15v14H1z']].map(([label, video, d]) => (
+              <button key={label} type="button" onClick={() => dial(video)} disabled={inCall} aria-label={label}
+                className="grid h-11 w-11 place-items-center rounded-full text-sea disabled:opacity-40">
+                <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d={d} /></svg>
+              </button>
+            ))}
+          </div>
+        )}
       </header>
 
       <div className="flex-1 overflow-y-auto px-3 md:px-6 py-4 space-y-1">
@@ -378,6 +444,17 @@ export default function ChatWindow({ conv, me, onBack, onChanged, onLeft }) {
       <input ref={kamera} type="file" accept="image/*" capture="environment" hidden onChange={(e) => { addFiles(e.target.files); e.target.value = '' }} />
       <input ref={dokumen} type="file" accept="application/pdf,.pdf" multiple hidden onChange={(e) => { addFiles(e.target.files); e.target.value = '' }} />
       {emoji && <EmojiPicker onPick={(e) => { setText((v) => v + e); input.current?.focus() }} />}
+      {rec ? (
+        <div className="bg-white border-t border-line px-3 pt-2 pb-[max(env(safe-area-inset-bottom),0.5rem)] flex items-center gap-3">
+          <button type="button" onClick={cancelVoice} className="min-h-11 rounded-full px-4 font-semibold text-red-700">Batal</button>
+          <div className="flex flex-1 items-center justify-center gap-2" role="status" aria-live="off">
+            <span className="h-3 w-3 animate-pulse rounded-full bg-red-600" aria-hidden="true" />
+            <span className="font-semibold tabular-nums">{Math.floor(rec.secs / 60)}:{String(rec.secs % 60).padStart(2, '0')}</span>
+            <span className="text-sm text-ink/60">Merekam…</span>
+          </div>
+          <button type="button" onClick={sendVoice} className="rounded-full bg-sea hover:bg-sea-dark text-white font-semibold px-5 py-2.5">Kirim</button>
+        </div>
+      ) : (
       <div className="bg-white border-t border-line px-3 pt-2 pb-[max(env(safe-area-inset-bottom),0.5rem)] flex items-end gap-2">
         <button
           type="button"
@@ -411,14 +488,27 @@ export default function ChatWindow({ conv, me, onBack, onChanged, onLeft }) {
           placeholder={pending.length ? 'Tambah keterangan' : 'Tulis pesan'}
           className="flex-1 resize-none rounded-2xl bg-mist px-4 py-2.5 outline-none focus:ring-2 focus:ring-sea/40"
         />
-        <button
-          onClick={send}
-          disabled={sending || (!text.trim() && !pending.length)}
-          className="rounded-full bg-sea hover:bg-sea-dark disabled:opacity-40 text-white font-semibold px-5 py-2.5"
-        >
-          {sending ? 'Mengirim…' : 'Kirim'}
-        </button>
+        {!text.trim() && !pending.length && voiceSupported() ? (
+          <button
+            type="button"
+            onClick={startVoice}
+            disabled={sending}
+            aria-label="Rekam pesan suara"
+            className="shrink-0 h-11 w-11 grid place-items-center rounded-full bg-sea hover:bg-sea-dark text-white disabled:opacity-40"
+          >
+            <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M12 2a3 3 0 0 0-3 3v7a3 3 0 0 0 6 0V5a3 3 0 0 0-3-3zM19 10v2a7 7 0 0 1-14 0v-2M12 19v3" /></svg>
+          </button>
+        ) : (
+          <button
+            onClick={send}
+            disabled={sending || (!text.trim() && !pending.length)}
+            className="rounded-full bg-sea hover:bg-sea-dark disabled:opacity-40 text-white font-semibold px-5 py-2.5"
+          >
+            {sending ? 'Mengirim…' : 'Kirim'}
+          </button>
+        )}
       </div>
+      )}
 
       {zoom && <Lightbox url={zoom} onClose={() => setZoom(null)} />}
       {info && <GroupInfo conv={conv} me={me} onClose={() => setInfo(false)} onChanged={onChanged} onLeft={onLeft} />}
