@@ -12,3 +12,7 @@ body { overscroll-behavior-y: none; -webkit-tap-highlight-color: transparent; }
 button, a, [role="tab"] { touch-action: manipulation; }
 /* 16px di HP supaya iOS tidak memperbesar layar saat mengetik */
 @media (max-width: 767px) { input, textarea, select { font-size: 16px; } }
+
+/* tinggi layar penuh; cadangan untuk browser lama yang belum mengenal dvh */
+.app-h { height: 100%; height: 100vh; height: 100dvh; }
+.app-min-h { min-height: 100vh; min-height: 100dvh; }

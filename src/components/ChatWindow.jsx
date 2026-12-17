@@ -281,7 +281,7 @@ export default function ChatWindow({ conv, me, onBack, onChanged, onLeft, onCall
 
   return (
     <div className="relative flex min-h-0 flex-1 flex-col" onDragOver={(e) => { e.preventDefault(); setDrag(true) }} onDragLeave={(e) => { if (e.currentTarget === e.target) setDrag(false) }} onDrop={onDrop}>
-      <header className="flex items-center gap-2 bg-white border-b border-line px-3 pt-[max(env(safe-area-inset-top),0.5rem)] pb-2 sm:gap-3">
+      <header className="flex items-center gap-2 bg-white border-b border-line px-3 pt-[min(max(env(safe-area-inset-top),0.5rem),2.5rem)] pb-2 sm:gap-3">
         <button onClick={onBack} className="grid h-11 w-11 shrink-0 place-items-center rounded-full text-sea hover:bg-mist md:hidden -ml-2" aria-label="Kembali">
           <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M15 5l-7 7 7 7" /></svg>
         </button>
@@ -473,7 +473,7 @@ export default function ChatWindow({ conv, me, onBack, onChanged, onLeft, onCall
       <input ref={dokumen} type="file" accept="application/pdf,.pdf" multiple hidden onChange={(e) => { addFiles(e.target.files); e.target.value = '' }} />
       {emoji && <EmojiPicker onPick={(e) => { setText((v) => v + e); input.current?.focus() }} />}
       {rec ? (
-        <div className="bg-white border-t border-line px-3 pt-2 pb-[max(env(safe-area-inset-bottom),0.5rem)] flex items-center gap-3">
+        <div className="bg-white border-t border-line px-3 pt-2 pb-[min(max(env(safe-area-inset-bottom),0.5rem),1.5rem)] flex items-center gap-3">
           <button type="button" onClick={cancelVoice} className="min-h-11 rounded-full px-4 font-semibold text-red-700">Batal</button>
           <div className="flex flex-1 items-center justify-center gap-2" role="status" aria-live="off">
             <span className="h-3 w-3 animate-pulse rounded-full bg-red-600" aria-hidden="true" />
@@ -484,7 +484,7 @@ export default function ChatWindow({ conv, me, onBack, onChanged, onLeft, onCall
           <button type="button" onClick={sendVoice} className="rounded-full bg-sea hover:bg-sea-dark text-white font-semibold px-5 py-2.5">Kirim</button>
         </div>
       ) : (
-      <div className="bg-white border-t border-line px-3 pt-2 pb-[max(env(safe-area-inset-bottom),0.5rem)] flex items-end gap-2">
+      <div className="bg-white border-t border-line px-3 pt-2 pb-[min(max(env(safe-area-inset-bottom),0.5rem),1.5rem)] flex items-end gap-2">
         <button
           type="button"
           onClick={() => { setMenu((v) => !v); setEmoji(false) }}

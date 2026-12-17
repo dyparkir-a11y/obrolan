@@ -59,7 +59,7 @@ export default function Chat({ session }) {
   }
 
   return (
-    <div className="flex h-dvh overflow-hidden">
+    <div className="flex app-h overflow-hidden">
       <aside className={`${active ? 'hidden md:flex' : 'flex'} w-full md:w-[360px] shrink-0 flex-col bg-white border-r border-line`}>
         <Sidebar
           convs={convs}

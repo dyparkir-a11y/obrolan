@@ -25,7 +25,7 @@ export default function Sidebar({ convs, me, profile, activeId, loading, onSelec
 
   return (
     <>
-      <header className="flex items-center gap-2 px-4 pt-[max(env(safe-area-inset-top),0.75rem)] pb-3">
+      <header className="flex items-center gap-2 px-4 pt-[min(max(env(safe-area-inset-top),0.75rem),2.5rem)] pb-3">
         <h1 className="min-w-0 flex-1 truncate whitespace-nowrap text-xl font-bold text-sea">Talk dy Talk</h1>
         <button
           onClick={onNew}

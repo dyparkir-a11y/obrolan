@@ -112,7 +112,7 @@ export default function Auth() {
   )
 
   return (
-    <div className="min-h-dvh grid place-items-center px-5 py-10">
+    <div className="app-min-h grid place-items-center px-5 py-10">
       <div className="w-full max-w-sm">
         <div className="mb-8">
           <h1 className="text-4xl font-bold text-sea tracking-tight">Talk dy Talk</h1>

@@ -16,14 +16,14 @@ export default function App() {
 
   if (!configured) {
     return (
-      <div className="min-h-dvh grid place-items-center px-6 text-center">
+      <div className="app-min-h grid place-items-center px-6 text-center">
         <p className="max-w-sm text-ink/80">
           Konfigurasi belum lengkap. Isi <code>VITE_SUPABASE_URL</code> dan <code>VITE_SUPABASE_ANON_KEY</code> di <code>.env.local</code>, lalu jalankan ulang.
         </p>
       </div>
     )
   }
-  if (session === undefined) return <div className="h-dvh grid place-items-center text-ink/50">Memuat…</div>
+  if (session === undefined) return <div className="app-h grid place-items-center text-ink/50">Memuat…</div>
   return (
     <>
       {session ? <Chat session={session} /> : <Auth />}
