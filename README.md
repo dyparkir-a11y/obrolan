@@ -73,11 +73,25 @@ Saat kolom pesan kosong, tombol kirim berubah menjadi **mikrofon**. Ketuk untuk 
 
 Ikon telepon dan kamera muncul di header chat pribadi. Panggilan memakai WebRTC, sinyalnya lewat Supabase Realtime di channel privat yang dijaga aturan database, jadi hanya dua anggota chat itu yang bisa saling memanggil.
 
+Fitur panggilan:
+- **Kamera depan/belakang:** pada panggilan video di HP, tombol putar kamera mengganti kamera tanpa memutus panggilan (tombol hanya muncul bila perangkat punya lebih dari satu kamera).
+- **Riwayat panggilan:** tab **Panggilan** di daftar chat menampilkan panggilan keluar, masuk, tidak terjawab (merah), ditolak, beserta durasi, dengan tombol telepon balik. Proyek lama: jalankan `supabase/migration_call_history.sql` (atau `catch_up.sql`).
+
 Batasan yang perlu Anda tahu:
 - **Penerima harus membuka aplikasi** agar telepon berdering. Jika aplikasi tertutup, tidak ada dering (itu butuh notifikasi push/aplikasi native lewat Capacitor, belum termasuk).
 - **Tanpa server TURN**, sebagian jaringan (misalnya dua HP di jaringan seluler operator tertentu) tidak bisa tersambung. Pada wifi yang sama atau jaringan biasa umumnya bisa. Untuk andal di semua jaringan, sewa layanan TURN (misalnya Metered, Twilio, atau coturn di VPS), lalu isi `VITE_TURN_URL`, `VITE_TURN_USER`, `VITE_TURN_PASS` di `.env.local` dan di Vercel.
 - **Telepon grup belum ada** (butuh layanan SFU seperti LiveKit).
 - Proyek lama: jalankan `supabase/migration_voice_calls.sql` sekali. Pastikan di Supabase **Realtime → Settings** opsi *Allow public access* tidak perlu diubah; channel privat bekerja dengan aturan yang dipasang migrasi.
+
+## Username
+
+Chat dimulai dengan **username**, bukan email atau no. HP. Username unik (tidak boleh sama), 3–20 karakter huruf kecil, angka, atau `_`. Dipilih saat daftar, dan bisa diubah lewat tombol `@username` di pojok atas daftar chat. Email dan no. HP tidak lagi terlihat oleh pengguna lain.
+
+Proyek lama: jalankan `supabase/migration_username.sql` sekali. Akun lama otomatis diberi username dari email atau namanya (misalnya `budi`), lalu pemiliknya bisa menggantinya.
+
+## Profil
+
+Tombol foto + `@username` di pojok atas daftar chat membuka **Profil saya**: ganti foto (dipotong persegi dan diperkecil otomatis), nama tampilan, username, dan info singkat (maks. 140 karakter). Foto tampil di daftar chat, header chat, info grup, dan layar telepon. Foto disimpan di bucket publik `avatars`. Proyek lama: jalankan `supabase/migration_profile.sql`, atau `catch_up.sql` yang sudah memuat semuanya.
 
 ## Catatan
 

@@ -6,6 +6,9 @@ create extension if not exists pgcrypto;
 -- ============ TABEL ============
 create table public.profiles (
   id uuid primary key references auth.users(id) on delete cascade,
+  username text not null unique check (username ~ '^[a-z0-9_]{3,20}$'),
+  avatar_path text,
+  bio text check (bio is null or length(bio) <= 140),
   email text unique,
   phone text unique,
   display_name text not null,
@@ -61,20 +64,25 @@ create index on public.messages (conversation_id, created_at desc);
 -- ============ PROFIL OTOMATIS SAAT DAFTAR ============
 create function public.handle_new_user() returns trigger
 language plpgsql security definer set search_path = public as $$
+declare u text := lower(trim(coalesce(new.raw_user_meta_data ->> 'username', '')));
 begin
-  insert into public.profiles (id, email, phone, display_name)
+  if u = '' then u := 'user' || substr(md5(random()::text || clock_timestamp()::text), 1, 8); end if;
+  if u !~ '^[a-z0-9_]{3,20}$' then raise exception 'Username tidak valid'; end if;
+  if exists (select 1 from public.profiles where username = u) then raise exception 'Username sudah dipakai'; end if;
+  insert into public.profiles (id, email, phone, username, display_name)
   values (
     new.id,
     nullif(lower(new.email), ''),
     nullif(new.phone, ''),
+    u,
     coalesce(
       nullif(trim(new.raw_user_meta_data ->> 'display_name'), ''),
-      nullif(split_part(coalesce(new.email, ''), '@', 1), ''),
-      new.phone
+      u
     )
   );
   return new;
 end $$;
+
 
 create trigger on_auth_user_created
   after insert on auth.users
@@ -154,16 +162,14 @@ language sql immutable as $$
   end
 $$;
 
--- Cari pengguna dari email (ada tanda @) atau nomor HP (08xx / +62xx / 62xx)
+-- Cari pengguna hanya dari username
 create function public.find_profile(p_id text) returns uuid
 language sql stable security definer set search_path = public as $$
   select id from profiles
-  where case
-    when position('@' in coalesce(p_id, '')) > 0 then email = lower(trim(p_id))
-    else phone = public.norm_phone(p_id)
-  end
+  where username = lower(regexp_replace(trim(coalesce(p_id, '')), '^@+', ''))
   limit 1
 $$;
+
 
 create function public.create_direct_chat(p_identifier text) returns uuid
 language plpgsql security definer set search_path = public as $$
@@ -283,7 +289,8 @@ language sql stable security invoker set search_path = public as $$
     (select count(*) from messages m
        where m.conversation_id = c.id and m.sender_id <> auth.uid()
          and m.deleted_at is null and m.created_at > cm.last_read_at),
-    (select jsonb_agg(jsonb_build_object('id', p.id, 'name', p.display_name, 'email', p.email, 'phone', p.phone, 'role', x.role))
+    (select jsonb_agg(jsonb_build_object('id', p.id, 'name', p.display_name, 'username', p.username,
+                                         'avatar', p.avatar_path, 'bio', p.bio, 'role', x.role))
        from conversation_members x join profiles p on p.id = x.user_id
        where x.conversation_id = c.id)
   from conversation_members cm
@@ -383,3 +390,121 @@ drop policy if exists call_signal_write on realtime.messages;
 create policy call_signal_write on realtime.messages for insert to authenticated
   with check (case when realtime.topic() ~ '^call:[0-9a-f-]{36}$'
                    then public.is_member(substr(realtime.topic(), 6)::uuid) else false end);
+
+-- Dipakai formulir daftar untuk memeriksa ketersediaan username.
+create function public.username_available(p_username text) returns boolean
+language sql stable security definer set search_path = public as $$
+  select lower(trim(coalesce(p_username, ''))) ~ '^[a-z0-9_]{3,20}$'
+     and not exists (select 1 from profiles where username = lower(trim(p_username)))
+$$;
+grant execute on function public.username_available(text) to anon, authenticated;
+
+-- Email dan no. HP tidak bisa dibaca pengguna lain lewat tabel profil.
+-- Pemilik hanya boleh mengubah nama tampilan dan username.
+revoke select on public.profiles from authenticated, anon;
+grant select (id, username, display_name, created_at) on public.profiles to authenticated;
+revoke update on public.profiles from authenticated, anon;
+grant update (display_name, username) on public.profiles to authenticated;
+
+-- ===== Hak akses untuk Data API (wajib di proyek Supabase baru) =====
+grant usage on schema public to anon, authenticated;
+
+-- Tabel yang dibaca/ditulis langsung oleh aplikasi (tetap dibatasi RLS per baris).
+grant select on public.conversations, public.conversation_members to authenticated;
+grant select, insert on public.messages to authenticated;
+
+-- Profil: hanya kolom aman yang boleh dibaca (email dan no. HP tidak).
+do $$
+begin
+  begin
+    execute 'grant select (id, username, display_name, created_at) on public.profiles to authenticated';
+    execute 'grant update (display_name, username) on public.profiles to authenticated';
+  exception when undefined_column then
+    -- migration_username.sql belum dijalankan
+    execute 'grant select (id, display_name, email, phone, created_at) on public.profiles to authenticated';
+    execute 'grant update (display_name) on public.profiles to authenticated';
+  end;
+end $$;
+
+-- Fungsi yang dipanggil aplikasi.
+do $$
+declare f record;
+begin
+  for f in
+    select p.oid::regprocedure as sig
+    from pg_proc p join pg_namespace n on n.oid = p.pronamespace
+    where n.nspname = 'public'
+      and p.proname in ('my_conversations','create_direct_chat','create_group','add_group_member',
+                        'leave_group','mark_read','edit_message','delete_message','is_member',
+                        'shares_conversation','find_profile')
+  loop
+    execute format('grant execute on function %s to authenticated', f.sig);
+  end loop;
+end $$;
+
+do $$
+begin
+  if exists (select 1 from pg_proc where proname = 'username_available' and pronamespace = 'public'::regnamespace) then
+    grant execute on function public.username_available(text) to anon, authenticated;
+  end if;
+end $$;
+
+-- Bucket foto profil (publik untuk dibaca, hanya pemilik yang bisa mengubah).
+insert into storage.buckets (id, name, public, file_size_limit, allowed_mime_types)
+values ('avatars', 'avatars', true, 2097152, array['image/jpeg','image/png','image/webp'])
+on conflict (id) do update
+  set public = true, file_size_limit = 2097152,
+      allowed_mime_types = array['image/jpeg','image/png','image/webp'];
+
+drop policy if exists avatars_select on storage.objects;
+create policy avatars_select on storage.objects for select to authenticated
+  using (bucket_id = 'avatars');
+drop policy if exists avatars_insert on storage.objects;
+create policy avatars_insert on storage.objects for insert to authenticated
+  with check (bucket_id = 'avatars' and (storage.foldername(name))[1] = auth.uid()::text);
+drop policy if exists avatars_update on storage.objects;
+create policy avatars_update on storage.objects for update to authenticated
+  using (bucket_id = 'avatars' and (storage.foldername(name))[1] = auth.uid()::text);
+drop policy if exists avatars_delete on storage.objects;
+create policy avatars_delete on storage.objects for delete to authenticated
+  using (bucket_id = 'avatars' and (storage.foldername(name))[1] = auth.uid()::text);
+
+grant select (avatar_path, bio) on public.profiles to authenticated;
+grant update (avatar_path, bio) on public.profiles to authenticated;
+
+-- ===== Riwayat panggilan =====
+create table if not exists public.calls (
+  id uuid primary key,
+  conversation_id uuid not null references public.conversations(id) on delete cascade,
+  caller_id uuid not null references public.profiles(id) on delete cascade,
+  video boolean not null default false,
+  status text not null check (status in ('completed','missed','declined','cancelled','failed')),
+  duration integer not null default 0 check (duration >= 0),
+  started_at timestamptz not null default now()
+);
+create index if not exists calls_conv_idx on public.calls (conversation_id, started_at desc);
+
+alter table public.calls enable row level security;
+drop policy if exists calls_select on public.calls;
+create policy calls_select on public.calls for select to authenticated
+  using (public.is_member(conversation_id));
+
+-- Tidak ada akses tulis langsung; hanya lewat fungsi ini.
+create or replace function public.log_call(p_id uuid, p_conv uuid, p_video boolean, p_status text, p_duration integer)
+returns void language plpgsql security definer set search_path = public as $$
+begin
+  if auth.uid() is null or not public.is_member(p_conv)
+     or exists (select 1 from conversations where id = p_conv and is_group) then
+    raise exception 'Tidak diizinkan';
+  end if;
+  if p_status not in ('completed','missed','declined','cancelled','failed') then
+    raise exception 'Status tidak valid';
+  end if;
+  insert into calls (id, conversation_id, caller_id, video, status, duration)
+  values (p_id, p_conv, auth.uid(), coalesce(p_video, false), p_status, greatest(0, least(coalesce(p_duration, 0), 86400)))
+  on conflict (id) do nothing;
+end $$;
+
+revoke all on function public.log_call(uuid, uuid, boolean, text, integer) from public;
+grant execute on function public.log_call(uuid, uuid, boolean, text, integer) to authenticated;
+grant select on public.calls to authenticated;

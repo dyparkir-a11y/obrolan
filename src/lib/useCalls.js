@@ -27,12 +27,14 @@ async function getMedia(video) {
   }
 }
 
-export function useCalls(me, convs) {
+export function useCalls(me, convs, onLogged) {
   const [call, setCall] = useState(null) // { convId, peerId, callId, video, dir, status, since, note }
   const [local, setLocal] = useState(null)
   const [remote, setRemote] = useState(null)
   const [muted, setMuted] = useState(false)
   const [camOff, setCamOff] = useState(false)
+  const [facing, setFacing] = useState('user')   // kamera aktif: 'user' (depan) / 'environment' (belakang)
+  const [canFlip, setCanFlip] = useState(false)
 
   const chans = useRef(new Map())
   const cur = useRef(null)
@@ -41,6 +43,10 @@ export function useCalls(me, convs) {
   const queued = useRef([])
   const timer = useRef(null)
   const handleRef = useRef(() => {})
+  const connectedAt = useRef(null)
+  const camOffRef = useRef(false)
+  const onLoggedRef = useRef(onLogged)
+  onLoggedRef.current = onLogged
 
   const send = (convId, payload) =>
     chans.current.get(convId)?.send({ type: 'broadcast', event: 'sig', payload: { ...payload, from: me } })
@@ -53,11 +59,24 @@ export function useCalls(me, convs) {
     stream.current = null
     queued.current = []
     cur.current = null
-    setLocal(null); setRemote(null); setMuted(false); setCamOff(false)
+    connectedAt.current = null
+    camOffRef.current = false
+    setLocal(null); setRemote(null); setMuted(false); setCamOff(false); setFacing('user'); setCanFlip(false)
   }
 
-  function finish(note) {
+  // status = hasil bila panggilan tidak sempat tersambung. Hanya penelepon yang mencatat riwayat.
+  function finish(note, status) {
     const c = cur.current
+    if (c && c.dir === 'out') {
+      const connected = !!connectedAt.current
+      supabase
+        .rpc('log_call', {
+          p_id: c.callId, p_conv: c.convId, p_video: !!c.video,
+          p_status: connected ? 'completed' : status || 'failed',
+          p_duration: connected ? Math.floor((Date.now() - connectedAt.current) / 1000) : 0,
+        })
+        .then(() => onLoggedRef.current?.())
+    }
     cleanup()
     if (note && c) {
       setCall({ ...c, status: 'ended', note })
@@ -76,10 +95,13 @@ export function useCalls(me, convs) {
     }
     p.onconnectionstatechange = () => {
       if (pc.current !== p) return
-      if (p.connectionState === 'connected') setCall((c) => c && { ...c, status: 'active', since: c.since || Date.now() })
-      if (p.connectionState === 'failed') finish('Koneksi terputus')
+      if (p.connectionState === 'connected') {
+        connectedAt.current = connectedAt.current || Date.now()
+        setCall((c) => c && { ...c, status: 'active', since: c.since || connectedAt.current })
+      }
+      if (p.connectionState === 'failed') finish('Koneksi terputus', 'failed')
       if (p.connectionState === 'disconnected') {
-        setTimeout(() => { if (pc.current === p && p.connectionState === 'disconnected') finish('Koneksi terputus') }, 8000)
+        setTimeout(() => { if (pc.current === p && p.connectionState === 'disconnected') finish('Koneksi terputus', 'failed') }, 8000)
       }
     }
     pc.current = p
@@ -105,9 +127,9 @@ export function useCalls(me, convs) {
       case 'cancel':
         if (same && c.dir === 'in' && !pc.current) finish('Panggilan tidak terjawab')
         break
-      case 'busy': if (same) finish('Sedang dalam panggilan lain'); break
-      case 'reject': if (same) finish('Panggilan ditolak'); break
-      case 'end': if (same) finish('Panggilan berakhir'); break
+      case 'busy': if (same) finish('Sedang dalam panggilan lain', 'missed'); break
+      case 'reject': if (same) finish('Panggilan ditolak', 'declined'); break
+      case 'end': if (same) finish('Panggilan berakhir', 'failed'); break
       case 'accept':
         if (same && c.dir === 'out' && !pc.current) {
           clearTimeout(timer.current)
@@ -177,11 +199,12 @@ export function useCalls(me, convs) {
       throw e
     }
     setLocal(stream.current)
+    detectFlip(video)
     setCall({ ...cur.current, status: 'ringing' })
     send(conv.id, { type: 'invite', callId, video })
     timer.current = setTimeout(() => {
       send(conv.id, { type: 'cancel', callId })
-      finish('Tidak dijawab')
+      finish('Tidak dijawab', 'missed')
     }, 45000)
   }
 
@@ -197,6 +220,7 @@ export function useCalls(me, convs) {
       return
     }
     setLocal(stream.current)
+    detectFlip(c.video)
     setCall((x) => x && { ...x, status: 'connecting' })
     makePc(c.convId)
     send(c.convId, { type: 'accept', callId: c.callId })
@@ -211,7 +235,7 @@ export function useCalls(me, convs) {
   function hangup() {
     const c = cur.current
     if (c) send(c.convId, { type: c.dir === 'out' && !pc.current ? 'cancel' : 'end', callId: c.callId })
-    finish(null)
+    finish(null, 'cancelled')
   }
 
   function toggleMute() {
@@ -221,8 +245,43 @@ export function useCalls(me, convs) {
 
   function toggleCam() {
     const t = stream.current?.getVideoTracks()[0]
-    if (t) { t.enabled = !t.enabled; setCamOff(!t.enabled) }
+    if (t) { t.enabled = !t.enabled; camOffRef.current = !t.enabled; setCamOff(!t.enabled) }
   }
 
-  return { call, local, remote, muted, camOff, startCall, accept, decline, hangup, toggleMute, toggleCam }
+  // Tombol putar kamera hanya tampil bila perangkat punya lebih dari satu kamera.
+  function detectFlip(video) {
+    if (!video || !navigator.mediaDevices?.enumerateDevices) return
+    navigator.mediaDevices.enumerateDevices()
+      .then((d) => setCanFlip(d.filter((x) => x.kind === 'videoinput').length > 1))
+      .catch(() => {})
+  }
+
+  // Ganti kamera depan <-> belakang tanpa memutus panggilan.
+  async function flipCamera() {
+    const st = stream.current
+    const old = st?.getVideoTracks()[0]
+    if (!st || !old || !cur.current?.video) return
+    const next = facing === 'user' ? 'environment' : 'user'
+    old.stop() // beberapa HP hanya mengizinkan satu kamera terbuka
+    let nt = null
+    for (const v of [{ facingMode: { exact: next } }, { facingMode: next }]) {
+      try { nt = (await navigator.mediaDevices.getUserMedia({ video: v })).getVideoTracks()[0]; break } catch {}
+    }
+    if (!nt) { // gagal: kembalikan kamera semula
+      try { nt = (await navigator.mediaDevices.getUserMedia({ video: { facingMode: facing } })).getVideoTracks()[0] } catch {}
+      if (!nt) throw new Error('Kamera tidak bisa diakses.')
+      st.removeTrack(old); st.addTrack(nt)
+      pc.current?.getSenders().find((x) => x.track === null || x.track?.kind === 'video')?.replaceTrack(nt)
+      setLocal(new MediaStream(st.getTracks()))
+      throw new Error('Kamera lain tidak tersedia di perangkat ini.')
+    }
+    nt.enabled = !camOffRef.current
+    const sender = pc.current?.getSenders().find((x) => x.track === null || x.track?.kind === 'video')
+    if (sender) await sender.replaceTrack(nt)
+    st.removeTrack(old); st.addTrack(nt)
+    setFacing(next)
+    setLocal(new MediaStream(st.getTracks()))
+  }
+
+  return { call, local, remote, muted, camOff, facing, canFlip, flipCamera, startCall, accept, decline, hangup, toggleMute, toggleCam }
 }

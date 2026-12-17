@@ -37,10 +37,10 @@ export default function GroupInfo({ conv, me, onClose, onChanged, onLeft }) {
         <ul className="space-y-1 mb-4">
           {conv.members.map((m) => (
             <li key={m.id} className="flex items-center gap-3 py-1.5">
-              <Avatar name={m.name || m.email || m.phone} size={36} />
+              <Avatar name={m.name || m.username} seed={m.id} size={36} photo={m.avatar} />
               <div className="min-w-0 flex-1">
                 <div className="truncate font-medium">{m.name}{m.id === me && ' (kamu)'}</div>
-                <div className="truncate text-xs text-ink/60">{m.email || (m.phone ? '+' + m.phone : '')}</div>
+                <div className="truncate text-xs text-ink/60">{m.username ? '@' + m.username : ''}{m.bio ? ' · ' + m.bio : ''}</div>
               </div>
               {m.role === 'admin' && <span className="text-xs text-sea font-semibold">Admin</span>}
             </li>
@@ -51,7 +51,7 @@ export default function GroupInfo({ conv, me, onClose, onChanged, onLeft }) {
           <form onSubmit={add} className="flex gap-2 mb-3">
             <input
               type="text" required value={email} onChange={(e) => setEmail(e.target.value)}
-              placeholder="Email atau no. HP anggota baru"
+              placeholder="Username anggota baru, contoh @budi" autoCapitalize="none" autoCorrect="off" spellCheck={false}
               className="flex-1 rounded-xl border border-line px-3 py-2.5 outline-none focus:border-sea"
             />
             <button disabled={busy} className="rounded-xl bg-sea text-white font-semibold px-4 disabled:opacity-60">Tambah</button>

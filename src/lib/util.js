@@ -37,13 +37,16 @@ export function sameDay(a, b) { return isSameDay(new Date(a), new Date(b)) }
 export function titleOf(c, me) {
   if (c.is_group) return c.name
   const o = (c.members || []).find((m) => m.id !== me)
-  return o?.name || o?.email || o?.phone || 'Pengguna'
+  return o?.name || o?.username || 'Pengguna'
+}
+
+export function peerOf(c, me) {
+  return c.is_group ? null : (c.members || []).find((m) => m.id !== me) || null
 }
 
 export function contactOf(m) {
   if (!m) return ''
-  if (m.email) return m.email
-  return m.phone ? '+' + m.phone : ''
+  return m.username ? '@' + m.username : ''
 }
 
 // 0812..., 812..., 62812..., +62812... -> +62812...

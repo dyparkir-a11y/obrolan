@@ -7,7 +7,7 @@ import Attachment from './Attachment'
 import Lightbox from './Lightbox'
 import { startRecording, voiceSupported, MAX_SECONDS } from '../lib/voice'
 import { BUCKET, prepare, upload, isImage, sizeLabel, MAX_FILES } from '../lib/attach'
-import { titleOf, contactOf, clock, dayLabel, sameDay, colorFor } from '../lib/util'
+import { titleOf, contactOf, peerOf, clock, dayLabel, sameDay, colorFor } from '../lib/util'
 
 const COLS = 'id,sender_id,body,created_at,attachment_path,attachment_name,attachment_type,attachment_size,attachment_duration,edited_at,deleted_at'
 
@@ -34,10 +34,10 @@ export default function ChatWindow({ conv, me, onBack, onChanged, onLeft, onCall
   const input = useRef(null)
 
   const title = titleOf(conv, me)
-  const names = Object.fromEntries((conv.members || []).map((m) => [m.id, m.name || m.email || m.phone]))
+  const names = Object.fromEntries((conv.members || []).map((m) => [m.id, m.name || m.username]))
   const subtitle = conv.is_group
-    ? (conv.members || []).map((m) => (m.id === me ? 'Kamu' : (m.name || m.email || m.phone || '').split(' ')[0])).join(', ')
-    : (conv.members || []).find((m) => m.id !== me) && contactOf((conv.members || []).find((m) => m.id !== me))
+    ? (conv.members || []).map((m) => (m.id === me ? 'Kamu' : (m.name || m.username || '').split(' ')[0])).join(', ')
+    : peerOf(conv, me) && contactOf(peerOf(conv, me)) + (peerOf(conv, me).bio ? ' · ' + peerOf(conv, me).bio : '')
 
   const markRead = () => supabase.rpc('mark_read', { p_conversation: conv.id }).then(() => onChanged())
 
@@ -268,7 +268,7 @@ export default function ChatWindow({ conv, me, onBack, onChanged, onLeft, onCall
           onClick={() => conv.is_group && setInfo(true)}
           className={`flex items-center gap-3 min-w-0 text-left ${conv.is_group ? '' : 'cursor-default'}`}
         >
-          <Avatar name={title} seed={conv.id} size={40} />
+          <Avatar name={title} seed={conv.id} size={40} photo={peerOf(conv, me)?.avatar} />
           <div className="min-w-0">
             <div className="font-semibold truncate">{title}</div>
             <div className="text-xs text-ink/60 truncate">{subtitle}</div>

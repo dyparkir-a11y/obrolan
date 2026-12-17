@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { supabase } from '../lib/supabase'
 import { toE164 } from '../lib/util'
+import { cleanUsername } from './ProfileEdit'
 
 function terjemah(msg = '') {
   if (/invalid login credentials/i.test(msg)) return 'Email/no. HP atau kata sandi salah.'
@@ -11,6 +12,7 @@ function terjemah(msg = '') {
   if (/token has expired|otp.*(expired|invalid)|invalid.*otp/i.test(msg)) return 'Kode salah atau sudah kedaluwarsa.'
   if (/phone.*(disabled|not enabled)|unsupported phone provider/i.test(msg)) return 'Login dengan no. HP belum diaktifkan di Supabase.'
   if (/sms|twilio|messagebird|vonage|textlocal/i.test(msg)) return 'Pengiriman SMS belum diatur di Supabase.'
+  if (/database error saving new user|username/i.test(msg)) return 'Username sudah dipakai atau tidak valid. Pilih username lain.'
   if (/rate limit|too many/i.test(msg)) return 'Terlalu banyak percobaan. Tunggu sebentar lalu coba lagi.'
   return msg
 }
@@ -23,6 +25,7 @@ export default function Auth() {
   const [mode, setMode] = useState('masuk')
   const [step, setStep] = useState('form')
   const [name, setName] = useState('')
+  const [username, setUsername] = useState('')
   const [email, setEmail] = useState('')
   const [phone, setPhone] = useState('')
   const [pw, setPw] = useState('')
@@ -41,6 +44,13 @@ export default function Auth() {
         return
       }
 
+      if (mode === 'daftar') {
+        if (username.length < 3) throw new Error('Username minimal 3 karakter (huruf kecil, angka, atau _).')
+        const { data: free, error: e1 } = await supabase.rpc('username_available', { p_username: username })
+        if (e1) throw e1
+        if (!free) throw new Error(`Username @${username} sudah dipakai. Pilih yang lain.`)
+      }
+
       if (method === 'email') {
         if (mode === 'masuk') {
           const { error } = await supabase.auth.signInWithPassword({ email, password: pw })
@@ -49,7 +59,7 @@ export default function Auth() {
           const { data, error } = await supabase.auth.signUp({
             email,
             password: pw,
-            options: { data: { display_name: name.trim() || email.split('@')[0] } },
+            options: { emailRedirectTo: window.location.origin, data: { username, display_name: name.trim() || username } },
           })
           if (error) throw error
           if (!data.session) setInfo('Kami mengirim tautan konfirmasi ke email kamu. Buka tautan itu, lalu masuk.')
@@ -63,7 +73,7 @@ export default function Auth() {
           const { data, error } = await supabase.auth.signUp({
             phone: ph,
             password: pw,
-            options: { data: { display_name: name.trim() || ph } },
+            options: { data: { username, display_name: name.trim() || username } },
           })
           if (error) throw error
           if (!data.session) {
@@ -124,7 +134,19 @@ export default function Auth() {
           ) : (
             <>
               {mode === 'daftar' && (
-                <input className={field} placeholder="Nama kamu" value={name} onChange={(e) => setName(e.target.value)} required autoComplete="name" />
+                <>
+                  <input className={field} placeholder="Nama kamu" value={name} onChange={(e) => setName(e.target.value)} required autoComplete="name" />
+                  <div>
+                    <input
+                      className={field} placeholder="Username, contoh budi_01" value={username}
+                      onChange={(e) => setUsername(cleanUsername(e.target.value))} required minLength={3}
+                      autoCapitalize="none" autoCorrect="off" spellCheck={false} autoComplete="username" aria-describedby="uname-help"
+                    />
+                    <p id="uname-help" className="mt-1 text-xs text-ink/60">
+                      Dipakai teman untuk memulai chat denganmu. 3–20 karakter: huruf kecil, angka, atau _. Tidak boleh sama dengan orang lain.
+                    </p>
+                  </div>
+                </>
               )}
               {method === 'email' ? (
                 <input className={field} type="email" placeholder="Email" value={email} onChange={(e) => setEmail(e.target.value)} required autoComplete="email" />

@@ -50,13 +50,13 @@ export default function NewChat({ onClose, onCreated }) {
         </div>
 
         {tab === 'direct' ? (
-          <input className={field} type="text" required placeholder="Email atau no. HP teman" value={email} onChange={(e) => setEmail(e.target.value)} autoFocus />
+          <input className={field} type="text" required placeholder="Username teman, contoh @budi" autoCapitalize="none" autoCorrect="off" spellCheck={false} value={email} onChange={(e) => setEmail(e.target.value)} autoFocus />
         ) : (
           <>
             <input className={field} required placeholder="Nama grup" value={name} onChange={(e) => setName(e.target.value)} autoFocus />
             <textarea
               className={field + ' min-h-24'}
-              placeholder="Email atau no. HP anggota, pisahkan dengan koma atau baris baru"
+              placeholder="Username anggota, pisahkan dengan koma atau baris baru"
               value={emails}
               onChange={(e) => setEmails(e.target.value)}
             />
